@@ -12,6 +12,7 @@
 <script src="database/ENV408.js"></script>
 <script src="database/ENV506.js"></script>
 <script src="database/origfx.js"></script>
+<script src="database/cards.js"></script>
 <style>
   /* —— 主题变量：日 / 夜 / 跟随系统 —— */
   :root{
@@ -323,9 +324,9 @@
 
     <h1 class="ttl">三战之才模式<em>（GOAT / 408 / 506 环境）卡牌检索</em></h1>
 
-    <p class="note">输入关键字进行检索；空格分隔多关键字时为 AND 匹配（须同时包含全部关键字）。检索范围主要为卡片名称，兼顾部分卡片效果。按 <kbd>/</kbd> 快速聚焦检索框。</p>
+    <p class="note">输入关键字进行检索；空格分隔多关键字时为 AND 匹配（须同时包含全部关键字）。检索范围主要为卡片名称（含各语言及不同译风的译名），兼顾部分卡片效果。按 <kbd>/</kbd> 快速聚焦检索框。</p>
     <p class="note">检索功能仅供参考，不定期更新功能，如有BUG或不便之处敬请见谅！</p>
-    <p class="note">感谢 <a href="https://ygocdb.com/" target="_blank" rel="noopener">百鸽</a> 提供的资料、卡图API接口！接口流量有限，请节约使用。</p>
+    <p class="note">感谢 <a href="https://ygocdb.com/" target="_blank" rel="noopener">百鸽</a> 提供的资料、卡图API接口！卡图接口流量有限，请节约使用。</p>
   </header>
 
   <section class="search">
@@ -471,7 +472,7 @@
   </section>
 
   <footer>
-    <span>STATIC SINGLE-FILE BUILD · v1.01 · DATA: 百鸽 API · 禁限表: database/</span>
+    <span>STATIC SINGLE-FILE BUILD · v1.01 · DATA: database/ · 卡图: 百鸽 API</span>
     <div class="credit">站长：神之吹息（B站同名）。本站首次上线：2026年11月30日。</div>
     <div class="credit"><a href="https://masteryuten.github.io/ygo408/" target="_blank" rel="noopener">408环境资讯站</a></div>
     <div class="credit"><a href="https://masteryuten.github.io/ygo408/Articles/Modification/2.2026-6-26/2.2026-6-26.html" target="_blank" rel="noopener">三战之才模式介绍</a></div>
@@ -493,36 +494,29 @@
 <script>
 /* =====================================================================
  *  架构总览
- *  - 固定数据：database/ 目录四个 .js 文件（<script> 同步加载，双端可用）
+ *  - 固定数据：database/ 目录五个 .js 文件（<script> 同步加载，双端可用）
  *      GOAT.js / ENV408.js / ENV506.js ：卡池密码 + 禁限表
  *      origfx.js                       ：原效果表
+ *      cards.js                        ：本地卡库（由 build-cards.js 从百鸽
+ *        cards.json 按三环境并集预生成；轻量字段，含效果文本与各语言译名）
  *    日常版本更新不修改这些文件；如新功能必须改动，将先行提请确认。
- *  - 卡片资料 / 卡图：百鸽 API（https://ygocdb.com/api）
- *      全量资料：  https://ygocdb.com/api/v0/cards.zip
- *                  首次检索一次性下载 → 本地解压 → 按三环境并集裁剪为
- *                  轻量记录（短键名 / 无前导零密码 / 合并译名）→ 缓存
- *                  localStorage 7 天。之后检索全部在本地完成（可命中
- *                  效果文本），仅卡图按需加载；建立失败时回退百鸽
- *                  检索接口（效果文本可能无法命中）。
- *      卡图 CDN：  https://cdn.233.momobako.com/ygopro/pics/<密码>.jpg
- *                  ★ 对百鸽 API 的一切调用均使用「不带前导零」的密码
- *                    （barePass）；网页内部匹配与显示用补齐 8 位
- *                    （normPass），两者互不影响。
- *  - 检索匹配：主名（NW 中文）+ 其他译名（官方简中 / 日文 / 英文，
- *    百鸽数据自带）+ 效果文本，全部参与关键字匹配；匹配前对空格、
- *    连字符、中点「·・」做归一化（如 blue-eyes ≈ blue eyes）。
+ *  - 检索：完全本地完成（cards.js），零网络请求、无回退；关键字可命中
+ *    主名 + 各语言/译风译名 + 种类行 + 效果文本 + 调整；匹配前对空格、
+ *    连字符、中点「·・」做归一化。
+ *  - 卡图：仍调用百鸽 API（https://cdn.233.momobako.com/...）。
+ *      ★ 对百鸽 API 的一切调用均使用「不带前导零」的密码（barePass）；
+ *        网页内部匹配与显示用补齐 8 位（normPass），两者互不影响。
  *  - 分页：每页 20 条，编号跨页顺延；页码显示于检索结果顶部与底部。
  * ===================================================================== */
 
-const BAIGE_API = 'https://ygocdb.com/api/v0/?search=';
-const BAIGE_FULLDB = 'https://ygocdb.com/api/v0/cards.zip';
+const BAIGE_IMG = 'https://cdn.233.momobako.com/ygopro/pics/';
 
 /* 密码规范化（网页内部匹配 / 显示用）：统一补齐 8 位数字字符串 */
 function normPass(id){
   return String(id ?? '').replace(/\D/g, '').padStart(8, '0');
 }
 
-/* 卡片密码（对百鸽 API 调用专用）：删去开头补位的 0 */
+/* 卡片密码（卡图 URL 专用）：删去开头补位的 0 */
 function barePass(id){
   const s = String(id ?? '').replace(/\D/g, '');
   return s.replace(/^0+/, '') || '0';
@@ -530,11 +524,11 @@ function barePass(id){
 
 /* 卡图 URL 构造（调用百鸽 API，密码不含前导零） */
 function baigeImgUrl(id){
-  return `https://cdn.233.momobako.com/ygopro/pics/${barePass(id)}.jpg`;
+  return BAIGE_IMG + barePass(id) + '.jpg';
 }
 
 /* =====================================================================
- *  固定数据装载（database/ 四个文件）
+ *  固定数据装载（database/ 五个文件）
  *  ===================================================================== */
 const ENV_FILES = {
   GOAT: 'database/GOAT.js',
@@ -551,7 +545,7 @@ function envDataOk(obj){
 }
 
 for(const env in ENV_FILES){
-  const d = window['DB_' + (env === '408' ? '408' : env === '506' ? '506' : 'GOAT')];
+  const d = window['DB_' + env];
   if(envDataOk(d)){
     PASS[env] = new Set(d.pool.split(/\s+/).filter(Boolean).map(normPass));
     const m = new Map();
@@ -567,6 +561,23 @@ if(!window.DB_ORIGFX || typeof window.DB_ORIGFX !== 'object'){
   DB_PROBLEMS.push('database/origfx.js');
 }
 const ORIG_EFFECTS = window.DB_ORIGFX || {};
+
+/* 本地卡库（cards.js 静态预生成） */
+function expandRec(r){
+  return {
+    id: r.i,
+    cn_name: r.n || '',
+    others: r.x || '',
+    text: { types: r.t || '', desc: r.d || '', pdesc: r.p || '' },
+    data: { type: r.y ?? 0, attribute: r.a, race: r.r, level: r.l, atk: r.k, def: r.e }
+  };
+}
+let CARD_DB = [];
+if(Array.isArray(window.DB_CARDS) && window.DB_CARDS.length){
+  CARD_DB = window.DB_CARDS.map(expandRec);
+}else{
+  DB_PROBLEMS.push('database/cards.js');
+}
 
 /* 环境收录范围（增量合并，带缓存）：GOAT → GOAT；408 → GOAT+408；506 → 三池并集 */
 const rangeCache = {};
@@ -588,7 +599,10 @@ console.info('[环境卡表] GOAT:', PASS.GOAT ? PASS.GOAT.size : '缺失',
   '→ 范围', getRange('408').size,
   '/ 506(增量):', PASS['506'] ? PASS['506'].size : '缺失',
   '→ 范围', getRange('506').size,
-  '/ 原效果:', Object.keys(ORIG_EFFECTS).length, '条');
+  '/ 原效果:', Object.keys(ORIG_EFFECTS).length, '条',
+  '/ 本地卡库:', CARD_DB.length, '张');
+
+const BAN_TAG = { 0: '禁止卡', 1: '限制卡', 2: '准限制卡' };
 
 /* —— YGOPro 位码表（速攻/永续/装备/场地/反击按标准位码）—— */
 const TYPE_BITS = {
@@ -632,6 +646,10 @@ function parseType(raw){
 
 /* =====================================================================
  *  数值筛选（等级 / 攻击力 / 守备力）
+ *  等级允许 1～12；攻击力·守备力允许 0～5000；须为非负整数。
+ *  超出范围 → 「卡池不存在该类数值的卡片！」
+ *  数学交集为空 → 「请确认数字范围！」
+ *  仅在「卡片种类 = 怪兽」时启用；无输入不启用。
  *  ===================================================================== */
 const NUM_LIMITS = { lv:[1,12], atk:[0,5000], def:[0,5000] };
 const NUM_KEYS = ['lower','upper','exact'];
@@ -684,7 +702,7 @@ function normKey(s){
 
 function cardHaystack(raw){
   const parts = [
-    raw.cn_name, raw.sc_name, raw.jp_name, raw.en_name, raw.others,
+    raw.cn_name, raw.others,
     raw.text?.types, raw.text?.desc, raw.text?.pdesc
   ].filter(Boolean);
   return normKey(parts.join('\n'));
@@ -722,182 +740,13 @@ function filterCard(raw, q){
   return true;
 }
 
-/* =====================================================================
- *  轻量本地卡库：一次性下载全量资料 → 解压 → 裁剪为三环境并集的
- *  轻量记录（短键 / 无前导零 / 译名合并）→ 缓存 7 天。
- *  ===================================================================== */
-const DB_CACHE_KEY = 'tt-carddb-v2';
-const DB_CACHE_DAYS = 7;
-let CARD_DB = null;          // 展开后的卡片对象数组（内存）
-let dbPromise = null;
-let dbFailedOnce = false;    // 建库失败后本会话内不再自动重试，直接走接口回退
-
-/* 轻量记录：i=密码(无前导零) n=主名 x=其他译名 d=效果 t=类型串 p=调整
- *            y=type位 a=属性 r=种族 l=等级 k=攻击 e=守备（缺省字段不存） */
-function toLight(c){
-  const names = [c.cn_name, c.sc_name, c.jp_name, c.en_name].filter(Boolean);
-  const primary = names[0] || '';
-  const others = names.slice(1).join('\n');
-  const d = c.data || {};
-  const rec = {
-    i: barePass(c.id),
-    n: primary,
-    d: c.text?.desc || '',
-    t: c.text?.types || ''
-  };
-  if(others) rec.x = others;
-  if(c.text?.pdesc) rec.p = c.text.pdesc;
-  if(d.type != null)     rec.y = d.type;
-  if(d.attribute != null) rec.a = d.attribute;
-  if(d.race != null)      rec.r = d.race;
-  if(d.level != null)     rec.l = d.level;
-  if(d.atk != null)       rec.k = d.atk;
-  if(d.def != null)       rec.e = d.def;
-  return rec;
-}
-
-function expandRec(r){
-  return {
-    id: r.i,
-    cn_name: r.n || '',
-    others: r.x || '',
-    text: { types: r.t || '', desc: r.d || '', pdesc: r.p || '' },
-    data: { type: r.y ?? 0, attribute: r.a, race: r.r, level: r.l, atk: r.k, def: r.e }
-  };
-}
-
-function loadCachedDB(){
-  try{
-    const raw = localStorage.getItem(DB_CACHE_KEY) || sessionStorage.getItem(DB_CACHE_KEY);
-    if(!raw) return null;
-    const obj = JSON.parse(raw);
-    if(!obj || !Array.isArray(obj.cards) || !obj.cards.length) return null;
-    if(Date.now() - (obj.t || 0) > DB_CACHE_DAYS * 864e5) return null;
-    return obj.cards;
-  }catch(e){ return null; }
-}
-
-function saveCachedDB(cards){
-  const payload = JSON.stringify({ t: Date.now(), cards });
-  try{ localStorage.setItem(DB_CACHE_KEY, payload); return; }catch(e){}
-  try{ sessionStorage.setItem(DB_CACHE_KEY, payload); return; }catch(e){}
-  /* 两级存储均失败时仅本次会话内存使用，不做持久化 */
-}
-
-/* 解压 ZIP 中的第一个 .json 数据文件（store / deflate） */
-async function unzipFirstJson(buf){
-  const u8 = new Uint8Array(buf);
-  const dv = new DataView(buf);
-  const td = new TextDecoder();
-  let eocd = -1;
-  const minPos = Math.max(0, u8.length - 22 - 65535);
-  for(let i = u8.length - 22; i >= minPos; i--){
-    if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
-  }
-  if(eocd < 0) throw new Error('ZIP 结构解析失败（EOCD）');
-  const total = dv.getUint16(eocd + 10, true);
-  let off = dv.getUint32(eocd + 16, true);
-  let target = null;
-  for(let n = 0; n < total; n++){
-    if(dv.getUint32(off, true) !== 0x02014b50) break;
-    const method = dv.getUint16(off + 10, true);
-    const csize  = dv.getUint32(off + 20, true);
-    const fnLen  = dv.getUint16(off + 28, true);
-    const exLen  = dv.getUint16(off + 30, true);
-    const cmLen  = dv.getUint16(off + 32, true);
-    const lho    = dv.getUint32(off + 42, true);
-    const name   = td.decode(u8.subarray(off + 46, off + 46 + fnLen));
-    if(/\.json$/i.test(name)){ target = { method, csize, lho }; break; }
-    if(!target && n === total - 1) target = { method, csize, lho };
-    off += 46 + fnLen + exLen + cmLen;
-  }
-  if(!target) throw new Error('ZIP 中未找到数据文件');
-  if(dv.getUint32(target.lho, true) !== 0x04034b50) throw new Error('ZIP 结构解析失败（LFH）');
-  const fnLen = dv.getUint16(target.lho + 26, true);
-  const exLen = dv.getUint16(target.lho + 28, true);
-  const start = target.lho + 30 + fnLen + exLen;
-  const raw = u8.subarray(start, start + target.csize);
-  let text;
-  if(target.method === 0){
-    text = td.decode(raw);
-  }else if(target.method === 8){
-    if(typeof DecompressionStream === 'undefined')
-      throw new Error('当前浏览器不支持在线解压，请使用较新的浏览器');
-    const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    text = td.decode(await new Response(stream).arrayBuffer());
-  }else{
-    throw new Error('不支持的 ZIP 压缩方式：' + target.method);
-  }
-  return text.replace(/^\uFEFF/, '');
-}
-
-/* 容错地从解析结果中定位卡片数组 */
-function pickCards(obj){
-  if(Array.isArray(obj)) return obj;
-  for(const k of ['result','cards','data','list']){
-    if(Array.isArray(obj?.[k])) return obj[k];
-  }
-  for(const v of Object.values(obj || {})){
-    if(Array.isArray(v) && v.length && v[0] && v[0].id != null) return v;
-  }
-  return null;
-}
-
-async function buildCardDB(){
-  const res = await fetch(BAIGE_FULLDB);
-  if(!res.ok) throw new Error('HTTP ' + res.status);
-  const text = await unzipFirstJson(await res.arrayBuffer());
-  let all;
-  try{ all = JSON.parse(text); }
-  catch(e){ throw new Error('数据文件解析失败（JSON）'); }
-  const list = pickCards(all);
-  if(!list) throw new Error('数据结构无法识别');
-  const union = getRange('506');
-  const subset = [];
-  for(const c of list){
-    if(c?.id == null) continue;
-    if(!union.has(normPass(c.id))) continue;
-    subset.push(toLight(c));
-  }
-  if(!subset.length) throw new Error('全量数据与卡池无交集（数据结构可能已变更）');
-  return subset;
-}
-
-function ensureCardDB(){
-  if(CARD_DB) return Promise.resolve(CARD_DB);
-  if(dbPromise) return dbPromise;
-  dbPromise = (async () => {
-    const cached = loadCachedDB();
-    if(cached){
-      CARD_DB = cached.map(expandRec);
-      console.info('[本地卡库] 缓存载入：', CARD_DB.length, '张（三环境并集）');
-      return CARD_DB;
-    }
-    const light = await buildCardDB();
-    saveCachedDB(light);
-    CARD_DB = light.map(expandRec);
-    console.info('[本地卡库] 建立完成：', CARD_DB.length, '张（三环境并集）');
-    return CARD_DB;
-  })().catch(err => { dbPromise = null; throw err; });
-  return dbPromise;
-}
-
+/* 本地检索：遍历卡库，全部条件在本地判定 */
 function localSearch(q){
   const out = [];
   for(const c of CARD_DB){
     if(filterCard(c, q)) out.push(c);
   }
   return out;
-}
-
-/* —— 百鸽检索接口（仅本地卡库不可用时回退，效果文本可能无法命中）—— */
-async function fetchFromBaige(keywords){
-  const url = BAIGE_API + encodeURIComponent(keywords.join(' '));
-  const res = await fetch(url);
-  if(!res.ok) throw new Error('HTTP ' + res.status);
-  const data = await res.json();
-  if(data.err) throw new Error(data.err);
-  return data.result || [];
 }
 
 /* =====================================================================
@@ -954,7 +803,7 @@ function readQuery(){
 }
 
 function rowHTML(raw, i, kws, env){
-  const name = raw.cn_name || raw.sc_name || raw.jp_name || raw.en_name || '(未命名)';
+  const name = raw.cn_name || '(未命名)';
   const types = raw.text?.types || '';
   const desc = raw.text?.desc || '';
   const pdesc = raw.text?.pdesc || '';
@@ -1021,13 +870,8 @@ function setResults(list, kws, env){
   renderPage();
 }
 
-const BAN_TAG = { 0: '禁止卡', 1: '限制卡', 2: '准限制卡' };
-
-/* —— 仅由「检索」按钮触发 —— */
-let searching = false;
-async function run(){
-  if(searching) return;
-
+/* —— 仅由「检索」按钮触发；检索完全本地，即时完成 —— */
+function run(){
   if(DB_PROBLEMS.length) return;   // 数据库文件异常时已在初始化时提示并禁用
 
   const q = readQuery();
@@ -1049,52 +893,18 @@ async function run(){
     return;
   }
 
-  searching = true;
-  $('#go').disabled = true;
-  try{
-    // 本地卡库就绪（首次使用会一次性下载全量资料并缓存；已建库则直接命中）
-    if(!CARD_DB && !dbFailedOnce && !loadCachedDB()){
-      $('#status').textContent = 'BUILDING DB · 首次使用：正在一次性获取卡片资料建立本地卡库…';
-    }
-    await ensureCardDB();
-    dbFailedOnce = false;
+  const list = localSearch(q);
 
-    const list = localSearch(q);
-
-    // 无关键字检索：40 条以内（2 页）直接显示；超过则提示输入关键字
-    if(!q.keywords.length && list.length > 40){
-      $('#count').textContent = '— 待检索';
-      listEl.innerHTML = `<div class="empty">检索结果过多容易浪费百鸽API流量，请输入关键字，谢谢！</div>`;
-      $('#status').textContent = `TOO MANY · 当前筛选命中 ${list.length} · 请输入关键字`;
-      return;
-    }
-
-    setResults(list, q.keywords, q.env);
-    $('#status').textContent = `SOURCE: 本地卡库（百鸽数据） · 环境:${q.env} · 命中 ${list.length}`;
-  }catch(e){
-    // 本地卡库建立失败：本会话内不再反复尝试，回退百鸽检索接口
-    dbFailedOnce = true;
-    if(q.keywords.length){
-      try{
-        $('#status').textContent = 'FALLBACK · 本地卡库不可用，改用百鸽检索接口（效果文本可能无法命中）';
-        const rawList = await fetchFromBaige(q.keywords);
-        const list = rawList.filter(c => filterCard(c, q));
-        setResults(list, q.keywords, q.env);
-        $('#status').textContent = `SOURCE: 百鸽检索接口（回退） · 环境:${q.env} · 命中 ${list.length} / 返回 ${rawList.length}`;
-      }catch(e2){
-        $('#count').textContent = '— 失败';
-        listEl.innerHTML = `<div class="empty">检索失败<br><b>${escHtml(e2.message || e2)}</b></div>`;
-        $('#status').textContent = 'API ERROR · 请求失败';
-      }
-    }else{
-      $('#count').textContent = '— 失败';
-      listEl.innerHTML = `<div class="empty">本地卡库建立失败<br><b>${escHtml(e.message || e)}</b><br>请输入关键字后重试（将改用百鸽检索接口）</div>`;
-      $('#status').textContent = 'DB ERROR · 本地卡库不可用';
-    }
-  }finally{
-    searching = false;
-    $('#go').disabled = false;
+  // 无关键字检索：40 条以内（2 页）直接显示；超过则提示输入关键字
+  if(!q.keywords.length && list.length > 40){
+    $('#count').textContent = '— 待检索';
+    listEl.innerHTML = `<div class="empty">当前筛选下的结果过多，请输入关键字缩小检索范围</div>`;
+    $('#status').textContent = `TOO MANY · 当前筛选命中 ${list.length} · 请输入关键字`;
+    return;
   }
+
+  setResults(list, q.keywords, q.env);
+  $('#status').textContent = `SOURCE: 本地卡库（database/cards.js） · 环境:${q.env} · 命中 ${list.length}`;
 }
 
 /* 次级筛选面板仅随「卡片种类」展开 / 收起 */
@@ -1150,7 +960,6 @@ function setRadio(name, v){
   if(el) el.checked = true;
 }
 $('#reset').addEventListener('click', () => {
-  if(searching) return;
   $('#q').value = '';
   document.querySelectorAll('input[name="env"]').forEach(r => { r.checked = false; });   // 环境回到未选择
   ['type','m-sub','m-attr','m-race','s-sub','t-sub'].forEach(n => setRadio(n, '所有'));
