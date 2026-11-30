@@ -244,6 +244,23 @@
   .info .tx{ font-size:14px; line-height:1.9; max-width:58ch; white-space:pre-line }
   .info .tx + .tx{ margin-top:14px }
   .info .pdesc{ margin-top:14px; font-size:13px; line-height:1.85; color:var(--dim); max-width:58ch; white-space:pre-line }
+  /* 效果文本中「」引用的卡名 → 可点击跳转检索 */
+  .info .refname{
+    color:var(--ink); text-decoration:none; cursor:pointer;
+    border-bottom:1px dashed var(--ink); padding:0 1px;
+    transition:background .12s, color .12s;
+  }
+  .info .refname:hover{ background:var(--ink); color:var(--paper) }
+  /* 「跳转到百鸽」按钮：方框样式，悬停反色，新标签页打开 */
+  .jumpbtn{
+    display:inline-block; margin-top:16px; padding:5px 16px;
+    border:1px solid var(--ink); background:transparent; color:var(--ink);
+    font-family:var(--mono); font-size:11px; letter-spacing:.22em; text-indent:.22em;
+    line-height:1.6; text-decoration:none; cursor:pointer;
+    transition:background .15s, color .15s; touch-action:manipulation;
+  }
+  .jumpbtn:hover{ background:var(--ink); color:var(--paper) }
+  .jumpbtn:active{ transform:translateY(1px) }
 
   .empty{ padding:60px 20px; text-align:center; color:var(--faint); font-size:14px; border-bottom:1px solid var(--hair) }
   .empty b{ color:var(--ink); font-family:var(--mono); font-size:16px }
@@ -300,6 +317,7 @@
     .detail-inner{ flex-direction:column; gap:18px; padding:20px 8px 24px }
     .info .tx{ font-size:14.5px; max-width:none }
     .info .pdesc{ max-width:none }
+    .jumpbtn{ padding:7px 18px }
   }
 </style>
 </head>
@@ -354,6 +372,18 @@
         <label class="opt"><input type="radio" name="type" value="怪兽"><span>怪兽</span></label>
         <label class="opt"><input type="radio" name="type" value="魔法"><span>魔法</span></label>
         <label class="opt"><input type="radio" name="type" value="陷阱"><span>陷阱</span></label>
+      </div>
+    </div>
+
+    <!-- 禁限情况：按当前所选环境的禁限卡表筛选（无限制 = 不在禁限表内） -->
+    <div class="fgroup">
+      <span class="lab">禁限情况</span>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="ban" value="所有" checked><span>所有</span></label>
+        <label class="opt"><input type="radio" name="ban" value="无限制"><span>无限制</span></label>
+        <label class="opt"><input type="radio" name="ban" value="准限制卡"><span>准限制卡</span></label>
+        <label class="opt"><input type="radio" name="ban" value="限制卡"><span>限制卡</span></label>
+        <label class="opt"><input type="radio" name="ban" value="禁止卡"><span>禁止卡</span></label>
       </div>
     </div>
 
@@ -472,8 +502,8 @@
   </section>
 
   <footer>
-    <span>STATIC SINGLE-FILE BUILD · v1.01 · DATA: database/ · 卡图: 百鸽 API</span>
-    <div class="credit">站长：神之吹息（B站同名）。本站首次上线：2026年11月30日。</div>
+    <span>STATIC SINGLE-FILE BUILD · v1.02 · DATA: database/ · 卡图: 百鸽 API</span>
+    <div class="credit">站长：<a href="https://space.bilibili.com/839586" target="_blank" rel="noopener">神之吹息（B站同名）</a>。本站首次上线：2026年11月30日。</div>
     <div class="credit"><a href="https://masteryuten.github.io/ygo408/" target="_blank" rel="noopener">408环境资讯站</a></div>
     <div class="credit"><a href="https://masteryuten.github.io/ygo408/Articles/Modification/2.2026-6-26/2.2026-6-26.html" target="_blank" rel="noopener">三战之才模式介绍</a></div>
     <div class="credit envintro">■408环境（经典卡池·现代规则）
@@ -500,23 +530,28 @@
  *      cards.js                        ：本地卡库（由 build-cards.js 从百鸽
  *        cards.json 按三环境并集预生成；轻量字段，含效果文本与各语言译名）
  *    日常版本更新不修改这些文件；如新功能必须改动，将先行提请确认。
- *  - 检索：完全本地完成（cards.js），零网络请求、无回退；关键字可命中
- *    主名 + 各语言/译风译名 + 种类行 + 效果文本 + 调整；匹配前对空格、
- *    连字符、中点「·・」做归一化。
- *  - 卡图：仍调用百鸽 API（https://cdn.233.momobako.com/...）。
- *      ★ 对百鸽 API 的一切调用均使用「不带前导零」的密码（barePass）；
- *        网页内部匹配与显示用补齐 8 位（normPass），两者互不影响。
- *  - 分页：每页 20 条，编号跨页顺延；页码显示于检索结果顶部与底部。
+ *  - 检索：完全本地完成（cards.js），零网络请求；关键字可命中主名 +
+ *    各语言/译风译名 + 种类行 + 效果文本 + 调整；匹配前对空格、连字符、
+ *    中点「·・」做归一化。禁限情况按所选环境的禁限表筛选。
+ *  - 排序：关键字与卡片名称完全一致的结果强制排在最前。
+ *  - 卡名跳转：通常怪兽以外的怪兽，效果文本中「」引用的卡名可点击，
+ *    点击后重置其余检索条件、以该卡名为唯一关键字重新检索（保留环境）。
+ *  - 百鸽跳转：每个结果的详情底部提供「跳转到百鸽」按钮，链接为
+ *    https://ygocdb.com/card/<不补零的卡片密码>，新标签页打开。
+ *  - 卡图：仍调用百鸽 API；对百鸽的调用均使用不带前导零的密码。
+ *  - 分页：每页 20 条，编号跨页顺延；页码显示于检索结果顶部与底部；
+ *    无关键字检索上限 60 条（3 页），超出则提示输入关键字。
  * ===================================================================== */
 
 const BAIGE_IMG = 'https://cdn.233.momobako.com/ygopro/pics/';
+const BAIGE_CARD = 'https://ygocdb.com/card/';
 
 /* 密码规范化（网页内部匹配 / 显示用）：统一补齐 8 位数字字符串 */
 function normPass(id){
   return String(id ?? '').replace(/\D/g, '').padStart(8, '0');
 }
 
-/* 卡片密码（卡图 URL 专用）：删去开头补位的 0 */
+/* 卡片密码（卡图 URL / 百鸽卡片页专用）：删去开头补位的 0 */
 function barePass(id){
   const s = String(id ?? '').replace(/\D/g, '');
   return s.replace(/^0+/, '') || '0';
@@ -525,6 +560,11 @@ function barePass(id){
 /* 卡图 URL 构造（调用百鸽 API，密码不含前导零） */
 function baigeImgUrl(id){
   return BAIGE_IMG + barePass(id) + '.jpg';
+}
+
+/* 百鸽卡片页 URL 构造（密码不含前导零） */
+function baigeCardUrl(id){
+  return BAIGE_CARD + barePass(id);
 }
 
 /* =====================================================================
@@ -708,9 +748,19 @@ function cardHaystack(raw){
   return normKey(parts.join('\n'));
 }
 
-/* —— 过滤：环境密码范围 → 关键词 AND（名称多译名+效果）→ 数值 → 类型/属性/种族 —— */
+/* —— 过滤：环境范围 → 禁限情况 → 关键词 AND → 数值 → 类型/属性/种族 —— */
 function filterCard(raw, q){
   if(!getRange(q.env).has(normPass(raw.id))) return false;
+  // 禁限情况：0=禁止卡 1=限制卡 2=准限制卡；不在禁限表内 = 无限制
+  if(q.ban && q.ban !== '所有'){
+    const bl = BANLIST[q.env]?.get(normPass(raw.id));
+    if(q.ban === '无限制'){
+      if(bl != null) return false;
+    }else{
+      const lv = q.ban === '禁止卡' ? 0 : q.ban === '限制卡' ? 1 : 2;
+      if(bl !== lv) return false;
+    }
+  }
   if(q.keywords.length){
     const hay = cardHaystack(raw);
     if(!q.keywords.every(k => hay.includes(normKey(k)))) return false;
@@ -749,12 +799,27 @@ function localSearch(q){
   return out;
 }
 
+/* 完全匹配排序：关键字与卡片任一名称完全一致的结果排在最前（各组内保持原序） */
+function rankExactFirst(list, keywords){
+  if(!keywords.length) return { list, exact: 0 };
+  const kwsN = keywords.map(normKey);
+  const isExact = c => {
+    const names = [c.cn_name];
+    if(c.others) names.push(...c.others.split('\n'));
+    return names.some(n => n && kwsN.includes(normKey(n)));
+  };
+  const exact = [], rest = [];
+  for(const c of list) (isExact(c) ? exact : rest).push(c);
+  return { list: exact.concat(rest), exact: exact.length };
+}
+
 /* =====================================================================
  *  页面渲染与交互（与数据层解耦）
  * ===================================================================== */
 const $ = s => document.querySelector(s);
 const listEl = $('#list');
 const PAGE_SIZE = 20;
+const EMPTY_KEYWORD_LIMIT = 60;   // 无关键字检索的显示上限（3 页）
 let view = { list: [], kws: [], env: null, page: 1 };
 
 window.__imgFail = function(img){
@@ -782,13 +847,35 @@ function hi(text, kws){
   return html;
 }
 
+/* 效果文本中「」引用的卡名 → 可点击链接（仅通常怪兽以外的怪兽；返回 null 表示不处理） */
+function linkifyEffect(raw, text, kws){
+  const { type, sub } = parseType(raw);
+  if(!(type === '怪兽' && sub !== '通常')) return null;
+  text = String(text ?? '');
+  if(!text.includes('「')) return null;
+  const parts = text.split(/(「[^「」]*」)/g);
+  let html = '';
+  for(const p of parts){
+    if(!p) continue;
+    if(p.length > 2 && p.startsWith('「') && p.endsWith('」')){
+      const name = p.slice(1, -1);
+      html += `<a class="refname" href="javascript:void(0)" data-name="${escHtml(name)}" title="以「${escHtml(name)}」为关键字重新检索">「${hi(name, kws)}」</a>`;
+    }else{
+      html += hi(p, kws);
+    }
+  }
+  return html;
+}
+
 function readQuery(){
   const val = n => document.querySelector(`input[name="${n}"]:checked`)?.value ?? null;
   const type = val('type');
   const q = {
     keywords: $('#q').value.trim().split(/\s+/).filter(Boolean),
     env: val('env'),                     // 未选择环境时为 null
-    type, sub: '所有', attribute: '所有', race: '所有',
+    type,
+    ban: val('ban') || '所有',
+    sub: '所有', attribute: '所有', race: '所有',
     num: {
       lv:  readNumGroup('lv'),
       atk: readNumGroup('atk'),
@@ -813,6 +900,8 @@ function rowHTML(raw, i, kws, env){
   // 通常怪兽的效果栏灰字小标题显示为「描述」
   const { type, sub } = parseType(raw);
   const effLabel = orig ? '新效果' : (type === '怪兽' && sub === '通常' ? '描述' : '效果');
+  const origHtml = orig ? (linkifyEffect(raw, orig, kws) ?? hi(orig, kws)) : '';
+  const descHtml = desc ? (linkifyEffect(raw, desc, kws) ?? hi(desc, kws)) : '';
   const img = raw.id
     ? `<img src="${escHtml(baigeImgUrl(raw.id))}" alt="${escHtml(name)}" loading="lazy" width="82" height="120" onerror="__imgFail(this)">`
     : `<div class="ph"><span>CARD IMAGE</span><i>百鸽 API</i></div>`;
@@ -833,9 +922,10 @@ function rowHTML(raw, i, kws, env){
       </figure>
       <div class="info">
         ${types ? `<p class="types">${hi(types, kws)}</p>` : ''}
-        ${orig  ? `<p class="tx"><span class="k">原效果</span>${hi(orig, kws)}</p>` : ''}
-        ${desc  ? `<p class="tx"><span class="k">${effLabel}</span>${hi(desc, kws)}</p>` : ''}
+        ${orig  ? `<p class="tx"><span class="k">原效果</span>${origHtml}</p>` : ''}
+        ${desc  ? `<p class="tx"><span class="k">${effLabel}</span>${descHtml}</p>` : ''}
         ${pdesc ? `<p class="pdesc"><span class="k">调整</span>${hi(pdesc, kws)}</p>` : ''}
+        <a class="jumpbtn" href="${escHtml(baigeCardUrl(raw.id))}" target="_blank" rel="noopener" title="在百鸽查看该卡片详情">跳转到百鸽</a>
       </div>
     </div></div></div>
   </article>`;
@@ -861,7 +951,7 @@ function renderPage(){
   const bottom = pages > 1 ? pagerHTML(cur, pages, 'bottom') : '';
   const rows = slice.length
     ? slice.map((c, i) => rowHTML(c, start + i, view.kws, view.env)).join('')
-    : `<div class="empty">未返回范围内匹配的卡片 —— 试着减少关键字，或放宽种类 / 属性 / 种族 / 数值筛选</div>`;
+    : `<div class="empty">未返回范围内匹配的卡片 —— 试着减少关键字，或放宽禁限 / 种类 / 属性 / 种族 / 数值筛选</div>`;
   listEl.innerHTML = top + rows + bottom;
 }
 
@@ -870,7 +960,7 @@ function setResults(list, kws, env){
   renderPage();
 }
 
-/* —— 仅由「检索」按钮触发；检索完全本地，即时完成 —— */
+/* —— 仅由「检索」按钮或卡名跳转触发；检索完全本地，即时完成 —— */
 function run(){
   if(DB_PROBLEMS.length) return;   // 数据库文件异常时已在初始化时提示并禁用
 
@@ -893,10 +983,12 @@ function run(){
     return;
   }
 
-  const list = localSearch(q);
+  let list = localSearch(q);
+  const ranked = rankExactFirst(list, q.keywords);
+  list = ranked.list;
 
-  // 无关键字检索：40 条以内（2 页）直接显示；超过则提示输入关键字
-  if(!q.keywords.length && list.length > 40){
+  // 无关键字检索：60 条以内（3 页）直接显示；超过则提示输入关键字
+  if(!q.keywords.length && list.length > EMPTY_KEYWORD_LIMIT){
     $('#count').textContent = '— 待检索';
     listEl.innerHTML = `<div class="empty">当前筛选下的结果过多，请输入关键字缩小检索范围</div>`;
     $('#status').textContent = `TOO MANY · 当前筛选命中 ${list.length} · 请输入关键字`;
@@ -904,7 +996,9 @@ function run(){
   }
 
   setResults(list, q.keywords, q.env);
-  $('#status').textContent = `SOURCE: 本地卡库（database/cards.js） · 环境:${q.env} · 命中 ${list.length}`;
+  let src = `SOURCE: 本地卡库（database/cards.js） · 环境:${q.env} · 命中 ${list.length}`;
+  if(ranked.exact > 0) src += ` · 名称完全匹配 ${ranked.exact}`;
+  $('#status').textContent = src;
 }
 
 /* 次级筛选面板仅随「卡片种类」展开 / 收起 */
@@ -919,6 +1013,17 @@ function updateEnvChips(){
   document.querySelectorAll('input[name="env"]').forEach(r => {
     r.closest('.opt')?.classList.toggle('on', r.checked);
   });
+}
+
+/* 除环境外全部筛选恢复默认（供「重置」与卡名跳转共用） */
+function setRadio(name, v){
+  const el = document.querySelector(`input[name="${name}"][value="${v}"]`);
+  if(el) el.checked = true;
+}
+function applyDefaultFilters(){
+  ['type','ban','m-sub','m-attr','m-race','s-sub','t-sub'].forEach(n => setRadio(n, '所有'));
+  document.querySelectorAll('.rng input').forEach(i => { i.value = ''; });
+  updateSubs();
 }
 
 /* —— 事件绑定 —— */
@@ -936,6 +1041,18 @@ document.addEventListener('keydown', e => {
   }
 });
 listEl.addEventListener('click', e => {
+  // 效果文本中「」引用的卡名 → 重置其余条件后以该卡名检索（保留当前环境）
+  const ref = e.target.closest('.refname');
+  if(ref){
+    const name = (ref.dataset.name || '').trim();
+    if(name){
+      $('#q').value = name;
+      applyDefaultFilters();
+      run();
+      document.querySelector('.results').scrollIntoView({ behavior:'smooth', block:'start' });
+    }
+    return;
+  }
   // 分页切换（翻页后滚动至检索结果顶部）
   const pg = e.target.closest('[data-pg]');
   if(pg && !pg.disabled){
@@ -945,7 +1062,7 @@ listEl.addEventListener('click', e => {
     document.querySelector('.results').scrollIntoView({ behavior:'smooth', block:'start' });
     return;
   }
-  // 展开 / 收起卡片详情
+  // 展开 / 收起卡片详情（跳转按钮由 <a> 默认行为处理，不在此拦截）
   const h = e.target.closest('.row-head');
   if(h){
     const row = h.closest('.row');
@@ -955,20 +1072,14 @@ listEl.addEventListener('click', e => {
 });
 
 /* —— 重置：回到打开网页时的默认设置，并清空检索结果 —— */
-function setRadio(name, v){
-  const el = document.querySelector(`input[name="${name}"][value="${v}"]`);
-  if(el) el.checked = true;
-}
 $('#reset').addEventListener('click', () => {
   $('#q').value = '';
   document.querySelectorAll('input[name="env"]').forEach(r => { r.checked = false; });   // 环境回到未选择
-  ['type','m-sub','m-attr','m-race','s-sub','t-sub'].forEach(n => setRadio(n, '所有'));
-  document.querySelectorAll('.rng input').forEach(i => { i.value = ''; });
+  applyDefaultFilters();
   view = { list: [], kws: [], env: null, page: 1 };
   $('#count').textContent = '— 待检索';
   listEl.innerHTML = `<div class="empty">请先选择环境，再输入关键字并点击「检索」开始检索</div>`;
   $('#status').textContent = 'CLICK RETRIEVE · 点击「检索」开始查询';
-  updateSubs();
   updateEnvChips();
 });
 
