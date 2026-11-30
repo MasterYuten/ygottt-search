@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="auto">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>三战之才模式（GOAT / 408 / 506 环境）卡牌搜索</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* —— 主题变量：日 / 夜 / 跟随系统 —— */
+  :root{
+    --ink:#0a0a0a; --paper:#ffffff; --mute:#8a8a8a; --hair:#e4e4e4;
+    --dim:#555555; --soft:#333333; --faint:#9a9a9a;
+    --phb:#bbbbbb; --ph:#b3b3b3; --mtc:#666666; --opt:#444444;
+    --hovF:#a8a8a8; --hovS:#d6d6d6;
+    color-scheme:light;
+  }
+  html[data-theme="dark"]{
+    --ink:#f2f2f2; --paper:#0f0f0f; --mute:#8f8f8f; --hair:#2b2b2b;
+    --dim:#a6a6a6; --soft:#d6d6d6; --faint:#6f6f6f;
+    --phb:#3d3d3d; --ph:#565656; --mtc:#b3b3b3; --opt:#c9c9c9;
+    --hovF:#7a7a7a; --hovS:#4a4a4a;
+    color-scheme:dark;
+  }
+  @media (prefers-color-scheme: dark){
+    html[data-theme="auto"]{
+      --ink:#f2f2f2; --paper:#0f0f0f; --mute:#8f8f8f; --hair:#2b2b2b;
+      --dim:#a6a6a6; --soft:#d6d6d6; --faint:#6f6f6f;
+      --phb:#3d3d3d; --ph:#565656; --mtc:#b3b3b3; --opt:#c9c9c9;
+      --hovF:#7a7a7a; --hovS:#4a4a4a;
+      color-scheme:dark;
+    }
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:var(--sans); font-size:15px; line-height:1.7;
+    transition:background-color .25s ease, color .25s ease;
+  }
+  ::selection{ background:var(--ink); color:var(--paper) }
+  .page{ max-width:920px; margin:0 auto; padding:26px 24px 90px }
+
+  .topline{
+    display:flex; justify-content:space-between; align-items:center; gap:16px;
+    border-bottom:1px solid var(--ink); padding-bottom:12px;
+    font-family:var(--mono); font-size:11.5px; letter-spacing:.14em;
+    animation:fadeUp .5s ease both;
+  }
+  .topline .l{ display:flex; align-items:center; gap:10px; min-width:0 }
+  .topline svg{ display:block; flex:none }
+
+  /* 日夜模式切换 */
+  .theme{ display:flex; border:1px solid var(--ink); flex:none }
+  .theme button{
+    background:transparent; border:0; color:var(--ink);
+    font-family:var(--mono); font-size:10px; letter-spacing:.1em;
+    padding:6px 10px; cursor:pointer; transition:.15s; touch-action:manipulation;
+  }
+  .theme button + button{ border-left:1px solid var(--ink) }
+  .theme button.on{ background:var(--ink); color:var(--paper) }
+  .theme button:not(.on):hover{ opacity:.6 }
+
+  h1.ttl{
+    font-family:var(--serif); font-weight:900;
+    font-size:clamp(40px, 7.2vw, 74px); line-height:1.12; letter-spacing:.02em;
+    margin-top:44px;
+    animation:reveal .9s cubic-bezier(.22,1,.36,1) .05s both;
+  }
+  h1.ttl em{
+    display:block; font-style:normal; font-weight:600;
+    font-size:clamp(15px, 2.5vw, 22px); letter-spacing:.06em; color:var(--soft);
+    margin-top:12px;
+    animation:reveal .9s cubic-bezier(.22,1,.36,1) .22s both;
+  }
+  .note{ margin-top:22px; font-size:13px; color:var(--dim); max-width:62ch; animation:fadeUp .5s ease .3s both }
+  .note + .note{ margin-top:6px }
+  .note b, .note a{ color:var(--ink) }
+  .note a{ text-decoration:underline; text-underline-offset:3px }
+  .note kbd{ font-family:var(--mono); font-size:11px; border:1px solid var(--ink); padding:0 5px; border-radius:2px; color:var(--ink) }
+
+  .search{
+    display:flex; align-items:stretch; border-bottom:2px solid var(--ink);
+    margin-top:52px; animation:fadeUp .5s ease .38s both;
+    position:sticky; top:0; z-index:30; background:var(--paper);
+  }
+  #q{ flex:1; min-width:0; border:0; outline:0; background:transparent; font-family:var(--sans); font-size:19px; padding:15px 4px; caret-color:var(--ink) }
+  #q::placeholder{ color:var(--ph); font-size:15px }
+  #go{ border:0; background:var(--ink); color:var(--paper); cursor:pointer; font-family:var(--mono); font-size:13px; letter-spacing:.35em; text-indent:.35em; padding:0 26px; transition:.15s; flex:none; touch-action:manipulation }
+  #go:hover{ background:var(--paper); color:var(--ink); box-shadow:inset 0 0 0 2px var(--ink) }
+  #go:active{ transform:translateY(1px) }
+  #go:disabled{ opacity:.4; cursor:not-allowed }
+
+  .filters{ margin-top:34px; animation:fadeUp .5s ease .46s both }
+  .fgroup{ display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 28px; padding:15px 0; border-bottom:1px solid var(--hair) }
+  .lab{ font-family:var(--mono); font-size:11px; font-weight:500; letter-spacing:.28em; color:var(--mute); min-width:7em; flex:none }
+  .opts{ display:flex; flex-wrap:wrap; gap:8px 22px }
+  .opt{ display:inline-flex; align-items:center; cursor:pointer; user-select:none; touch-action:manipulation }
+  .opt input{
+    appearance:none; -webkit-appearance:none;
+    width:13px; height:13px; border:1.5px solid var(--ink); border-radius:50%;
+    margin:0 7px 0 0; cursor:pointer; transition:.12s; flex:none;
+  }
+  .opt input:checked{ background:var(--ink); box-shadow:inset 0 0 0 2.5px var(--paper) }
+  .opt span{ font-size:14.5px; color:var(--opt); transition:.12s }
+  .opt:hover span{ color:var(--ink) }
+  .opt input:checked + span{ color:var(--ink); font-weight:700 }
+
+  .sub{ display:none }
+  .sub.show{
+    display:flex; flex-wrap:wrap; gap:10px 48px;
+    padding:6px 0 16px calc(7em + 28px);
+    border-bottom:1px solid var(--hair);
+    animation:fadeUp .25s ease both;
+  }
+  .sub .fgroup{ padding:6px 0 0; border-bottom:0; gap:8px 18px }
+
+  .results{ margin-top:48px; animation:fadeUp .5s ease .54s both }
+  .rhead{
+    display:flex; justify-content:space-between; align-items:baseline; gap:16px;
+    border-top:1px solid var(--ink); border-bottom:1px solid var(--ink); padding:11px 2px;
+  }
+  .rhead .t{ font-family:var(--serif); font-weight:700; font-size:18px; letter-spacing:.08em }
+  .rhead .t span{ font-family:var(--mono); font-weight:400; font-size:12px; color:var(--mute); margin-left:12px; letter-spacing:.1em }
+  #status{ font-family:var(--mono); font-size:11px; letter-spacing:.15em; color:var(--mute) }
+
+  .row{ border-bottom:1px solid var(--hair); animation:fadeUp .4s ease both }
+  .row-head{
+    width:100%; display:grid; align-items:baseline; gap:5px 14px;
+    grid-template-areas:"idx nm mt plus"; grid-template-columns:3.2em 1fr auto auto;
+    padding:16px 10px; background:none; border:0; cursor:pointer;
+    text-align:left; font:inherit; color:inherit;
+    transition:background .15s, color .15s; touch-action:manipulation;
+  }
+  .idx{ grid-area:idx; font-family:var(--mono); font-size:12px; color:var(--faint) }
+  .nm{ grid-area:nm; font-family:var(--serif); font-weight:700; font-size:21px; letter-spacing:.03em; line-height:1.3; word-break:break-word }
+  .mt{ grid-area:mt; font-family:var(--mono); font-size:11px; color:var(--mtc); letter-spacing:.04em; white-space:pre-line; text-align:right; max-width:22em }
+  .plus{ grid-area:plus; font-family:var(--mono); font-size:19px; line-height:1; color:var(--ink); transition:transform .25s cubic-bezier(.22,1,.36,1); align-self:center }
+  .row-head:hover, .row.open .row-head{ background:var(--ink); color:var(--paper) }
+  .row-head:hover .idx, .row.open .row-head .idx{ color:var(--hovF) }
+  .row-head:hover .mt,  .row.open .row-head .mt{ color:var(--hovS) }
+  .row-head:hover .plus,.row.open .row-head .plus{ color:var(--paper) }
+  .row.open .plus{ transform:rotate(45deg) }
+
+  /* —— 禁限标签：卡名旁 / 卡图密码下方，边框随 currentColor 自动反色 —— */
+  .btag{
+    display:inline-block; margin:0 0 0 10px; padding:1px 7px;
+    border:1px solid currentColor;
+    font-family:var(--mono); font-weight:400; font-size:10px;
+    letter-spacing:.18em; line-height:1.5; vertical-align:2px; white-space:nowrap;
+  }
+  .btag.under{ display:block; width:max-content; margin:8px auto 0 }
+
+  mark{ background:transparent; color:inherit; border-bottom:2px solid var(--ink); padding:0 1px }
+  .row-head:hover mark, .row.open .row-head mark{ border-color:var(--paper) }
+
+  .row-body{ display:grid; grid-template-rows:0fr; transition:grid-template-rows .32s cubic-bezier(.22,1,.36,1) }
+  .row.open .row-body{ grid-template-rows:1fr }
+  .detail{ overflow:hidden; min-height:0 }
+  .detail-inner{ display:flex; gap:26px; padding:24px 10px 28px calc(3.2em + 24px); border-top:1px solid var(--hair) }
+  figure{ width:82px; flex:none }
+  figure img, .ph{
+    width:82px; height:120px; display:block;
+    border:1px solid var(--ink); object-fit:cover; background:var(--paper);
+  }
+  .ph{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; border-style:dashed; border-color:var(--phb) }
+  .ph span{ font-family:var(--mono); font-size:9px; letter-spacing:.24em; color:var(--faint) }
+  .ph i{ font-style:normal; font-family:var(--mono); font-size:9px; color:var(--faint); letter-spacing:.08em }
+  figcaption{ margin-top:8px; text-align:center; font-family:var(--mono); font-size:10px; letter-spacing:.14em; color:var(--faint); white-space:pre-line }
+  .info{ flex:1; min-width:0; padding-top:2px }
+  .info .k{ display:inline-block; vertical-align:2px; margin-right:12px; font-family:var(--mono); font-size:10px; font-weight:500; letter-spacing:.3em; color:var(--faint) }
+  .info .types{
+    font-family:var(--mono); font-size:12px; line-height:1.7; color:var(--soft);
+    letter-spacing:.04em; white-space:pre-line; margin-bottom:14px;
+  }
+  .info .tx{ font-size:14px; line-height:1.9; max-width:58ch; white-space:pre-line }
+  .info .tx + .tx{ margin-top:14px }
+  .info .pdesc{ margin-top:14px; font-size:13px; line-height:1.85; color:var(--dim); max-width:58ch; white-space:pre-line }
+
+  .empty{ padding:60px 20px; text-align:center; color:var(--faint); font-size:14px; border-bottom:1px solid var(--hair) }
+  .empty b{ color:var(--ink); font-family:var(--mono); font-size:16px }
+
+  footer{
+    margin-top:70px; border-top:1px solid var(--ink); padding-top:13px;
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.16em; color:var(--mute);
+  }
+
+  @keyframes fadeUp{ from{ opacity:0; transform:translateY(9px) } to{ opacity:1; transform:none } }
+  @keyframes reveal{ from{ clip-path:inset(0 100% 0 0) } to{ clip-path:inset(0 -2% 0 0) } }
+
+  /* —— 移动端适配 —— */
+  @media (max-width:640px){
+    .page{ padding:18px 14px 70px }
+    .topline{ padding-bottom:10px }
+    .topline .cap{ display:none }
+    .theme button{ padding:7px 9px }
+    h1.ttl{ margin-top:30px }
+    .search{ margin-top:34px }
+    #go{ padding:0 20px }
+    .note{ font-size:13.5px }
+    .opt{ padding:4px 0 }
+    .opt input{ width:16px; height:16px }
+    .opt span{ font-size:15.5px }
+    .opts{ gap:10px 18px }
+    .sub.show{ padding-left:0; gap:8px 34px }
+    .rhead{ flex-direction:column; align-items:flex-start; gap:4px }
+    #status{ font-size:10px }
+    .row-head{
+      grid-template-areas:"idx nm plus" "idx mt plus";
+      grid-template-columns:2.3em 1fr auto; row-gap:3px;
+      padding:18px 12px;
+    }
+    .nm{ font-size:18px }
+    .btag{ font-size:9px; letter-spacing:.12em; padding:1px 5px; margin-left:8px }
+    .mt{ font-size:10px; max-width:100% }
+    .detail-inner{ flex-direction:column; gap:18px; padding:20px 8px 24px }
+    .info .tx{ font-size:14.5px; max-width:none }
+    .info .pdesc{ max-width:none }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="topline">
+      <span class="l">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <rect x="4" y="2.5" width="16" height="19" rx="2"/>
+          <path d="M12 7l2.7 4.6L12 16.2 9.3 11.6z"/>
+        </svg>
+        <span class="cap">TRI-WAR TALENT — CARD INDEX</span>
+      </span>
+      <div class="theme" role="group" aria-label="显示模式">
+        <button type="button" data-mode="auto">跟随系统</button>
+        <button type="button" data-mode="light">日</button>
+        <button type="button" data-mode="dark">夜</button>
+      </div>
+    </div>
+
+    <h1 class="ttl">三战之才模式<em>（GOAT / 408 / 506 环境）卡牌搜索</em></h1>
+
+    <p class="note">输入关键字进行检索；空格分隔多关键字时为 AND 匹配（须同时包含全部关键字）。检索范围主要为卡片名称，兼顾部分卡片效果。仅输入大于107的整数数字可检索卡片密码。按 <kbd>/</kbd> 快速聚焦搜索框。</p>
+    <p class="note">搜索功能仅供参考，不定期更新功能，如有BUG或不便之处敬请见谅！</p>
+    <p class="note">感谢 <a href="https://ygocdb.com/" target="_blank" rel="noopener">百鸽</a> 提供的资料、卡图API接口！接口流量有限，请节约使用。</p>
+  </header>
+
+  <section class="search">
+    <input id="q" type="text" autocomplete="off" spellcheck="false"
+           placeholder="例如：龙 仪式　·　空格分隔多关键字" aria-label="搜索卡片">
+    <button id="go" type="button">检索</button>
+  </section>
+
+  <section class="filters" id="filters">
+    <div class="fgroup">
+      <span class="lab">环境</span>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="env" value="GOAT" checked><span>GOAT</span></label>
+        <label class="opt"><input type="radio" name="env" value="408"><span>408</span></label>
+        <label class="opt"><input type="radio" name="env" value="506"><span>506</span></label>
+      </div>
+    </div>
+
+    <div class="fgroup">
+      <span class="lab">卡片种类</span>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="type" value="所有" checked><span>所有</span></label>
+        <label class="opt"><input type="radio" name="type" value="怪兽"><span>怪兽</span></label>
+        <label class="opt"><input type="radio" name="type" value="魔法"><span>魔法</span></label>
+        <label class="opt"><input type="radio" name="type" value="陷阱"><span>陷阱</span></label>
+      </div>
+    </div>
+
+    <div class="sub" id="sub-monster">
+      <div class="fgroup">
+        <span class="lab">怪兽种类</span>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="m-sub" value="所有" checked><span>所有</span></label>
+          <label class="opt"><input type="radio" name="m-sub" value="通常"><span>通常</span></label>
+          <label class="opt"><input type="radio" name="m-sub" value="效果"><span>效果</span></label>
+          <label class="opt"><input type="radio" name="m-sub" value="仪式"><span>仪式</span></label>
+          <label class="opt"><input type="radio" name="m-sub" value="融合"><span>融合</span></label>
+        </div>
+      </div>
+      <div class="fgroup">
+        <span class="lab">属性</span>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="m-attr" value="所有" checked><span>所有</span></label>
+          <label class="opt"><input type="radio" name="m-attr" value="风"><span>风</span></label>
+          <label class="opt"><input type="radio" name="m-attr" value="水"><span>水</span></label>
+          <label class="opt"><input type="radio" name="m-attr" value="炎"><span>炎</span></label>
+          <label class="opt"><input type="radio" name="m-attr" value="地"><span>地</span></label>
+          <label class="opt"><input type="radio" name="m-attr" value="光"><span>光</span></label>
+          <label class="opt"><input type="radio" name="m-attr" value="暗"><span>暗</span></label>
+        </div>
+      </div>
+      <div class="fgroup">
+        <span class="lab">种族</span>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="m-race" value="所有" checked><span>所有</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="龙族"><span>龙族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="恶魔族"><span>恶魔族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="机械族"><span>机械族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="魔法师族"><span>魔法师族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="天使族"><span>天使族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="雷族"><span>雷族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="不死族"><span>不死族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="昆虫族"><span>昆虫族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="水族"><span>水族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="战士族"><span>战士族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="恐龙族"><span>恐龙族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="炎族"><span>炎族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="兽战士族"><span>兽战士族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="岩石族"><span>岩石族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="爬虫类族"><span>爬虫类族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="兽族"><span>兽族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="鱼族"><span>鱼族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="植物族"><span>植物族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="鸟兽族"><span>鸟兽族</span></label>
+          <label class="opt"><input type="radio" name="m-race" value="海龙族"><span>海龙族</span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub" id="sub-spell">
+      <div class="fgroup">
+        <span class="lab">魔法种类</span>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="s-sub" value="所有" checked><span>所有</span></label>
+          <label class="opt"><input type="radio" name="s-sub" value="通常"><span>通常</span></label>
+          <label class="opt"><input type="radio" name="s-sub" value="速攻"><span>速攻</span></label>
+          <label class="opt"><input type="radio" name="s-sub" value="装备"><span>装备</span></label>
+          <label class="opt"><input type="radio" name="s-sub" value="永续"><span>永续</span></label>
+          <label class="opt"><input type="radio" name="s-sub" value="场地"><span>场地</span></label>
+          <label class="opt"><input type="radio" name="s-sub" value="仪式"><span>仪式</span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub" id="sub-trap">
+      <div class="fgroup">
+        <span class="lab">陷阱种类</span>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="t-sub" value="所有" checked><span>所有</span></label>
+          <label class="opt"><input type="radio" name="t-sub" value="通常"><span>通常</span></label>
+          <label class="opt"><input type="radio" name="t-sub" value="反击"><span>反击</span></label>
+          <label class="opt"><input type="radio" name="t-sub" value="永续"><span>永续</span></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="results">
+    <div class="rhead">
+      <span class="t">检索结果<span id="count">— 待检索</span></span>
+      <span id="status">CLICK RETRIEVE · 点击「检索」开始查询</span>
+    </div>
+    <div id="list">
+      <div class="empty">输入关键字并点击<b>「检索」</b>按钮后，开始查询百鸽 API</div>
+    </div>
+  </section>
+
+  <footer>
+    <span>STATIC SINGLE-FILE BUILD · v0.8 · DATA: 百鸽 API · 禁限表: 内置</span>
+  </footer>
+</div>
+
+<script>
+/* =====================================================================
+ *  数据层
+ *  - 卡片资料 / 卡图：百鸽 API（https://ygocdb.com/api）
+ *      搜索端点： https://ygocdb.com/api/v0/?search=关键字
+ *      单卡端点： https://ygocdb.com/api/v0/card/<卡片密码>
+ *      卡图 CDN：  https://cdn.233.momobako.com/ygopro/pics/<卡片密码>.jpg
+ *      ★ 对百鸽 API 的一切调用（搜索 / 单卡 / 卡图）均使用「不带前导零」
+ *        的卡片密码（barePass）；网页内部的匹配与显示使用补齐 8 位的
+ *        密码（normPass），两者互不影响。
+ *  - 环境收录范围：网页内置卡片密码表（增量模式：GOAT 为基础池；
+ *      408 = GOAT + 408；506 = GOAT + 408 + 506）
+ *  - 禁限卡表：内置（0=禁止 1=限制 2=准限制），按环境区分显示
+ *  - 原效果：内置卡片密码 → 原效果文本
+ * ===================================================================== */
+
+const BAIGE_API = 'https://ygocdb.com/api/v0/?search=';
+const BAIGE_CARD_API = 'https://ygocdb.com/api/v0/card/';
+
+/* 密码规范化（网页内部匹配 / 显示用）：统一补齐 8 位数字字符串 */
+function normPass(id){
+  return String(id ?? '').replace(/\D/g, '').padStart(8, '0');
+}
+
+/* 卡片密码（对百鸽 API 调用专用）：删去开头补位的 0 */
+function barePass(id){
+  const s = String(id ?? '').replace(/\D/g, '');
+  return s.replace(/^0+/, '') || '0';   // 极端情况下全为 0 时保留一位，避免空串
+}
+
+/* 卡图 URL 构造（调用百鸽 API，密码不含前导零） */
+function baigeImgUrl(id){
+  return `https://cdn.233.momobako.com/ygopro/pics/${barePass(id)}.jpg`;
+}
+
+/* =====================================================================
+ *  内置原效果表（键 = 卡片密码，补齐 8 位；新效果等内容不内置）
+ *  ===================================================================== */
+const ORIG_EFFECTS = {
+  '08131171': '自己的准备阶段这张卡在墓地存在的场合，可以让这张卡回到手卡。',
+  '14878871': '可以把自己场上表侧表示的这张卡送去墓地，从卡组特殊召唤2只3星以下的兽族怪兽到场上。这个方法特殊召唤的怪兽在结束阶段时破坏。',
+  '16226786': '反转：选择对方场上存在的1只怪兽破坏。此外，这张卡从手卡送去墓地时，自己墓地存在的1只反转效果怪兽回到手卡。',
+  '17484499': '自己的墓地是15张以上时，支付1000基本分发动。双方把自己的墓地和自己的卡组的卡全部交换。那时，墓地的卡洗切后放置到卡组区域。',
+  '21593977': '这张卡送去墓地的回合，这张卡的持有者可以从手卡把陷阱卡发动。',
+  '26202165': '这张卡从场上送去墓地时，从卡组把1只攻击力1500以下的怪兽加入手卡。',
+  '29762407': '这张卡的控制者可以把陷阱卡在盖放的回合发动。此外，可以把自己场上的这张卡和「圣兽 塞勒凯特」送去墓地，从手卡·卡组·融合卡组选1张怪兽卡特殊召唤。',
+  '40737112': '这张卡召唤·特殊召唤成功时，可以从自己墓地选择1张魔法卡加入手卡。这张卡战斗破坏的怪兽不去墓地从游戏中除外。这张卡从场上离去的场合，从游戏中除外。',
+  '43586926': '场上存在的这张卡被破坏送去墓地的结束阶段时，这张卡从墓地特殊召唤。这个效果特殊召唤的这张卡的攻击力·守备力变成1000。「多尔·多拉」的效果在决斗中只能使用1次。',
+  '56570271': '这张卡从墓地的特殊召唤成功时，从自己卡组抽2张卡。',
+  '57728570': '把自己场上1只攻击力1000以下的暗属性怪兽解放才能发动。对方场上的怪兽，对方手卡，用对方回合计算的3回合内对方抽到的卡全部确认，攻击力1500以上的怪兽破坏。',
+  '61740673': '只要这张卡在场上存在，场上的魔法卡的效果无效。这张卡的控制者在每次自己的准备阶段支付700基本分。或者不支付700基本分让这张卡破坏。',
+  '77565204': '把自己的额外卡组1只融合怪兽给双方确认，把决定的融合素材怪兽从自己卡组送去墓地。发动后第2次的自己的准备阶段时，把确认的1只融合怪兽当作融合召唤从额外卡组特殊召唤。这张卡从场上离开时，那只怪兽破坏。那只怪兽破坏时这张卡破坏。',
+  '78010363': '这张卡从场上送去墓地时，从自己卡组把1只守备力1500以下的怪兽加入手卡。',
+  '82301904': '这张卡不能通常召唤。将自己墓地的光属性和暗属性怪兽各1只从游戏中除外特殊召唤。可以支付1000基本分，双方的手卡及场上存在的卡全部送去墓地。以此效果送去墓地的卡每有1张，给与对方基本分300分伤害。',
+  '83555666': '场上表侧表示存在的1只怪兽破坏，双方受到那个攻击力的伤害。',
+  '87910978': '支付800基本分才能发动。选择对方场上表侧表示存在的1只怪兽直到结束阶段时得到控制权。',
+  '95727991': '把自己场上存在的1只怪兽解放发动。给与对方基本分解放的怪兽的攻击力一半数值的伤害。',
+};
+
+/* =====================================================================
+ *  环境卡片密码表（增量模式）
+ *  ===================================================================== */
+const ENV_PASS_RAW = {
+GOAT: `32864 62121 102380 126218 218704 242146 295517 296499 303660 403847 423705 425934 473469 549481 596051 759393 967928 980973 1082946 1102515 1184620 1248895 1347977 1412158 1434352 1435851 1525329 1557499 1571945 1641882 1669772 1689516 1761063 1781310 1784619 1801154 1804528 1918087 1965724 1995985 2111707 2118022 2130625 2134346 2204140 2311603 2314238 2326738 2356994 2370081 2460565 2468169 2483611 2504891 2671330 2694423 2792265 2833249 2851070 2863439 2903036 2926176 2964201 3027001 3055837 3056267 3078576 3134241 3136426 3149764 3170832 3493978 3510565 3549275 3573512 3627449 3643300 3682106 3773196 3797883 3810071 3819470 4031928 4035199 4041838 4042268 4081094 4149689 4178474 4179849 4206964 4259068 4266839 4335645 4542651 4614116 4732017 4849037 4861205 4869446 4896788 4920010 4929256 5053103 5257687 5265750 5318639 5371656 5388481 5405694 5434080 5464695 5494820 5556668 5600127 5616412 5628232 5703682 5758500 5818798 5901497 5990062 6103294 6104968 6133894 6285791 6297941 6343408 6368038 6390406 6733059 6740720 6850209 6967870 6979239 7019529 7089711 7165085 7180418 7359741 7369217 7489323 7512044 7562372 7565547 7572887 7625614 7802006 7805359 7892180 7902349 8034697 8124921 8131171 8201910 8251996 8471389 8508055 8581705 8628798 8634636 8687195 8715625 8794435 8842266 8951260 8964854 9074847 9076207 9156135 9159938 9264485 9293977 9373534 9596126 9603356 9633505 9637706 9653271 9744376 9786492 9817927 10012614 10035717 10069180 10071456 10189126 10202894 10209545 10248192 10262698 10352095 10375182 10485110 10509340 10538007 10755153 10809984 10979723 10992251 11021521 11091375 11224103 11321183 11324436 11384280 11448373 11548522 11549357 11743119 11760174 11761845 11813953 11868825 11901678 11961740 11987744 12057781 12143771 12160911 12181376 12183332 12206212 12253117 12470447 12472242 12482652 12503902 12580477 12600382 12607053 12800777 12883044 12923641 12953226 12965761 12965762 13026402 13039848 13179332 13215230 13386503 13409151 13429800 13522325 13532663 13599884 13604200 13626450 13676474 13722870 13723605 13756293 13803864 13944422 13945283 14015067 14037717 14087893 14141448 14261867 14291024 14318794 14391920 14531242 14618326 14644902 14851496 14878871 14898066 14977074 15013468 15023985 15025844 15052462 15083728 15090429 15150365 15237615 15259703 15270885 15303296 15383415 15401633 15480588 15653824 15717011 15734813 15800838 15866454 15960641 16135253 16222645 16226786 16227556 16255442 16268841 16353197 16392422 16430187 16435215 16469012 16475472 16509093 16556849 16587243 16589042 16762927 16768387 16899564 16956455 16970158 17078030 17092736 17185260 17192817 17214465 17358176 17375316 17444133 17449108 17484499 17535588 17597059 17653779 17655904 17658803 17814387 17881964 17985575 18036057 18144506 18161786 18190572 18246479 18318842 18378582 18590133 18591904 18605135 18654201 18710707 18807108 18891691 18937875 19066538 19086954 19153634 19159413 19230407 19252988 19312169 19384334 19406822 19523799 19612721 19613556 19827717 19847532 19877898 20060230 20065549 20188127 20228463 20277860 20374520 20394040 20436034 20522190 20624263 20644748 20721928 20727787 20765952 20781762 20831168 20858318 20871001 20939559 21015833 21051146 21070956 21175632 21219755 21237481 21263083 21297224 21323861 21340051 21347810 21417692 21466326 21558682 21593977 21597117 21598948 21770260 21817254 21840375 21844576 21887179 21888494 21900719 21908319 22020907 22046459 22056710 22359980 22419772 22431243 22493811 22493812 22537443 22567609 22589918 22609617 22702055 22796548 22873798 22910685 22959079 22996376 23118924 23171610 23205979 23265313 23265594 23289281 23401839 23424603 23471572 23557835 23615409 23701465 23771716 23842445 23927567 23965037 24068492 24094653 24096228 24128274 24140059 24221739 24294108 24311372 24317029 24435369 24530661 24611934 24623598 24668830 25109950 25119460 25236056 25262697 25290459 25343280 25551951 25578802 25655502 25769732 25773409 25833572 25880422 25955164 26022485 26082229 26084285 26185991 26202165 26205777 26378150 26412047 26495087 26566878 26725158 26902560 26931058 27053506 27125110 27132350 27134689 27174286 27288416 27324313 27618634 27671321 27744077 27770341 27911549 27927359 27967615 28003512 28106077 28121403 28143906 28279543 28357177 28358902 28470714 28546905 28563545 28566710 28596933 28649820 28725004 28933734 29155212 29172562 29228529 29267084 29380133 29389368 29401950 29549364 29618570 29654737 29692206 29735721 29843091 29843092 30113682 30190809 30243636 30314994 30325729 30353551 30450531 30451366 30531525 30532390 30606547 30653113 30655537 30778711 30860696 30914564 31036355 31066283 31076103 31122090 31242786 31440542 31447217 31476755 31477025 31553716 31560081 31709826 31785398 31786629 31812496 31829185 31987274 32012841 32015116 32022366 32062913 32240937 32268901 32269855 32274490 32298781 32362575 32437102 32452818 32539892 32541773 32807846 32809211 32919136 33031674 33064647 33066139 33114323 33178416 33184167 33244944 33396948 33413638 33423043 33508719 33550694 33734439 33737664 33767325 33784505 33950246 33977496 34029630 34088136 34100324 34124316 34187685 34193084 34206604 34236961 34290067 34370473 34442949 34460851 34627841 34646691 34694160 34830502 34853266 34906152 35027493 35052053 35059553 35149085 35215622 35316708 35322812 35346968 35429292 35565537 35686187 35762283 35798491 35809262 35975813 36021814 36039163 36119641 36121917 36261276 36280194 36304921 36354007 36361633 36468556 36562627 36584821 36607978 36868108 37053871 37083210 37101832 37120512 37231841 37267041 37313348 37313786 37406863 37421579 37520316 37576645 37580756 37620434 37684215 37721209 37744402 37820550 37957847 37970940 38033121 38142739 38199696 38275183 38277918 38289717 38299233 38369349 38411870 38479725 38480590 38538445 38552107 38670435 38699854 38723936 38730226 38742075 38916461 38942059 38992735 38999506 39004808 39019325 39111158 39131963 39168895 39191307 39256679 39507162 39537362 39552864 39674352 39711336 39719977 39751093 39774685 39892082 39897277 39978267 40133511 40172183 40200834 40240595 40267580 40320754 40350910 40374923 40384720 40410110 40453765 40473581 40619825 40633297 40640057 40659562 40695128 40703223 40703393 40737112 40826495 40884383 40916023 40933924 40937767 41006930 41089128 41142615 41218256 41356845 41392891 41396436 41398771 41420027 41426869 41462083 41482598 41762634 41855169 41859700 41872150 41925941 41949033 42071342 42129512 42364257 42364374 42386471 42431843 42541548 42578427 42598242 42599677 42647539 42664989 42703248 42829885 42868711 42883273 42941100 42994702 43040603 43230671 43250041 43417563 43434803 43487744 43500484 43509019 43580269 43586926 43641473 43694075 43711255 43714890 43716289 43793530 43973174 44072894 44073668 44095762 44203504 44209392 44287299 44436472 44472639 44519536 44595286 44656491 44762290 44763025 44913552 45042329 45121025 45141844 45159319 45231177 45311864 45425051 45547649 45778932 45871897 45894482 45895206 45985838 45986603 46009906 46037213 46130346 46181000 46303688 46363422 46384672 46411259 46461247 46474915 46534755 46657337 46700124 46820049 46821314 46918794 46986414 47060154 47150851 47233801 47355498 47372349 47415292 47453433 47480070 47507260 47606319 47693640 47829960 47852924 47879985 47942531 48092532 48094997 48148828 48202661 48206762 48229808 48276469 48305365 48365709 48539234 48576971 48649353 48659020 48768179 49003308 49010598 49064413 49140998 49217579 49218300 49251811 49328340 49398568 49441499 49563947 49587034 49681811 49771608 49791927 49814180 49868263 49881766 49888191 49998907 50005633 50045299 50122883 50152549 50259460 50412166 50593156 50705071 50712728 50725996 50823978 50913601 50930991 50939127 51267887 51275027 51345461 51351302 51355346 51371017 51402177 51452091 51481927 51482758 51534754 51562916 51616747 51632798 51828629 51838385 51934376 51945556 52040216 52090844 52097679 52101615 52121290 52323207 52417194 52503575 52550973 52571838 52584282 52624755 52648457 52675689 52684508 52768103 52817046 52824910 52860176 53046408 53112492 53119267 53129443 53153481 53183600 53239672 53293545 53347303 53375573 53493204 53530069 53539634 53569894 53582587 53693416 53776525 53839837 53890795 53982768 54098121 54109233 54178050 54351224 54415063 54541900 54579801 54652250 54704216 54752875 54878498 55001420 55013285 55144522 55226821 55256016 55291359 55321970 55348096 55444629 55608151 55761792 55763552 55773067 55784832 55821894 55875323 55991637 55998462 56058888 56094445 56120475 56246017 56260110 56283725 56342351 56369281 56413937 56433456 56460688 56594520 56647086 56747793 56769674 56789759 56830749 56907389 56916805 56948373 56995655 57046845 57069605 57116033 57139487 57182235 57270476 57281778 57305373 57405307 57409948 57482479 57585212 57617178 57839750 57882509 57953380 58015506 58192742 58268433 58314394 58392024 58528964 58538870 58551308 58577036 58607704 58621589 58696829 58818411 58831685 58851034 58861941 58921041 58932615 59053232 59197169 59237154 59290628 59344077 59364406 59380081 59383041 59560625 59744639 59784896 59820352 59983499 60082869 60102563 60229110 60258960 60365591 60369732 60391791 60482781 60519422 60682203 60764581 60764582 60806437 60866277 60912752 61044390 61127349 61166988 61181383 61204971 61370518 61405855 61411502 61441708 61505339 61528025 61587183 61622107 61705417 61740673 61831093 61844784 61854111 62113340 62279055 62325062 62327910 62340868 62397231 62420419 62473983 62543393 62543394 62633180 62651957 62762898 62867251 62966332 63012333 63018132 63102017 63120904 63142001 63162310 63308047 63356631 63391643 63442604 63442605 63519819 63571750 63689843 63695531 63749102 63789924 63995093 64047146 64274292 64306248 64335804 64342551 64389297 64500000 64501875 64538655 64631466 64697231 64734921 64751286 64752646 64801562 65064143 65169794 65240384 65260293 65287621 65396880 65403020 65458948 65475294 65570596 65622692 65810489 65810490 65830223 65878864 65957473 66073051 66235877 66362965 66516792 66526672 66602787 66672569 66690411 66712593 66719324 66742250 66788016 66889139 66926224 66927994 66989694 67048711 67049542 67105242 67284908 67371383 67464807 67494157 67532912 67629977 67724379 67934141 67957315 67959180 67987611 68005187 68007326 68049471 68057622 68073522 68170903 68191243 68304813 68334074 68400115 68401546 68427465 68516705 68540058 68658728 68846917 69015963 69035382 69122763 69140098 69162969 69196160 69243953 69279219 69296555 69313735 69455834 69456283 69542930 69572024 69579761 69832741 69954399 70046172 70074904 70138455 70231910 70307656 70344351 70345785 70368879 70681994 70781052 70791313 70797118 70821187 70828912 70861343 70903634 71044499 71068263 71107816 71200730 71280811 71283180 71407486 71413901 71453557 71466592 71544954 71625222 71829750 71983925 72053645 72192100 72302403 72405967 72575145 72630549 72657739 72842870 72892473 72929454 72989439 73001017 73051941 73079365 73081602 73134081 73216412 73219648 73398797 73414375 73431236 73481154 73544866 73574678 73578229 73628505 73698349 73752131 73879377 73915051 73915052 74131780 74137509 74153887 74191942 74270067 74364659 74367458 74388798 74458486 74591968 74637266 74677422 74694807 74701381 74703140 74713516 74823665 74848038 74923978 75043725 75109441 75209824 75285069 75347539 75356564 75372290 75375465 75376965 75392615 75417459 75487237 75560629 75582395 75646520 75745607 75782277 75830094 75889523 75923050 75946257 75953262 76052811 76075810 76103675 76184692 76211194 76297408 76305638 76321376 76446915 76515293 76532077 76539047 76754619 76775123 76806714 76812113 76848240 76862289 76909279 76922029 77007920 77027445 77044671 77084837 77121851 77414722 77491079 77527210 77561728 77585513 77622396 77754944 77827521 77876207 77910045 78010363 78053598 78060096 78193831 78243409 78266168 78423643 78613627 78636495 78658564 78697395 78706415 78780140 78783370 78861134 78864369 78984772 78986941 79106360 79109599 79182538 79323590 79335209 79571449 79575620 79629370 79649195 79759861 79853073 79870141 79875176 80071763 80141480 80161395 80163754 80168720 80193355 80233946 80316585 80441106 80604091 80741828 80770678 80811661 81057959 81059524 81172176 81210420 81306586 81325903 81380218 81383947 81385346 81386177 81480460 81777047 81820689 81843628 81863068 81985784 82003859 82005435 82035781 82065276 82085619 82108372 82260502 82301904 82367652 82432018 82452993 82482194 82529174 82542267 82642348 82705573 82732705 82828051 82999629 83011277 83104731 83133491 83225447 83228073 83241722 83464209 83555666 83675475 83746708 83764718 83764996 83887306 83968380 83986578 83994646 84080938 84257639 84327329 84397023 84430950 84550200 84620194 84636823 84686841 84696266 84740193 84814897 84834865 84926738 84970821 84990171 85166216 85309439 85326399 85359414 85489096 85519211 85562745 85602018 85605684 85639257 85684223 85705804 85742772 85802526 85936485 86088138 86099788 86198326 86281779 86318356 86325596 86327225 86498013 86569121 86652646 86801871 86801872 86805855 86988864 87010442 87210505 87303357 87322377 87340664 87430998 87473172 87511987 87523462 87557188 87564352 87621407 87751584 87756343 87774234 87796900 87880531 87910978 87997872 88089103 88132637 88236094 88240808 88279736 88472456 88619463 88696724 88733579 88753985 88789641 88819587 88975532 88979991 88989706 89041555 89091579 89111398 89112729 89258225 89272878 89405199 89494469 89628781 89631139 89698120 89718302 89731911 89801755 89959682 89997728 90020065 90140980 90147755 90219263 90337190 90357090 90407382 90502999 90669991 90740329 90790253 90810762 90846359 90908427 90925163 90928333 90963488 90980792 91123920 91152256 91345518 91512835 91512836 91559748 91595718 91781589 91782219 91842653 91862578 91869203 91932350 91939608 91996584 91998119 92084010 92377303 92394653 92408984 92421852 92667214 92731455 92755808 92854392 92924317 93013676 93016201 93107608 93108297 93108433 93220472 93221206 93343894 93346024 93382620 93553943 93599951 93671934 93747864 93889755 93900406 93920745 94004268 94119974 94163677 94192409 94212438 94256039 94377247 94425169 94463200 94568601 94585852 94667532 94675535 94739788 94773007 94793422 94905343 95051344 95132338 95144193 95174353 95178994 95194279 95214051 95220856 95281259 95286165 95288024 95308449 95451366 95472621 95492061 95515060 95614612 95638658 95727991 95744531 95789089 95841282 95952802 95956346 96316857 96355986 96420087 96458440 96501677 96561011 96631852 96851799 96890582 96947648 96965364 96967123 96981563 97017120 97077563 97093037 97169186 97342942 97360116 97439308 97570038 97590747 97623219 97642679 97687912 97806240 97809599 97923414 98045062 98049915 98069388 98139712 98162242 98239899 98252586 98374133 98434877 98446407 98456117 98495314 98502113 98745000 98792570 98818516 99050989 99171160 99173029 99284890 99351431 99414168 99426834 99510761 99517131 99518961 99551425 99597615 99690140 99721536 99724761 99785935 99877698`,
+'408': `50755 191749 213326 423585 732302 756652 1036974 1224927 1546123 1929294 2047519 2158562 2316186 2830619 2906250 2957055 2971090 3072077 3280747 3366982 3370104 3492538 3606209 3732747 3985011 4162088 4376658 4392470 4483989 4796100 4931562 5285665 5368615 5438492 5498296 5606466 5640330 5728014 6007213 6103114 6137095 6150044 6214884 6337436 6367785 6400512 6480253 6540606 6840573 6859683 6924874 7076131 7225792 7459013 7526150 7602840 7670542 7672244 7914843 8058240 8198712 8327462 8353769 8783685 8944575 9197735 9430387 9540040 9720537 9910360 10032958 10248389 10315429 10456559 10476868 10526791 10598400 10859908 11125718 11250655 11460577 11508758 11678191 11714098 11793047 12117532 12146024 12247206 12436646 12493482 12538374 12829151 13069066 13093792 13193642 13250922 13839120 13955608 14148099 14181608 14225239 14255590 14315573 14472500 14708569 14731897 14778250 14989021 15042735 15150371 15317640 15341821 15341822 15367030 15507080 15510988 15595052 15820147 16229315 16246527 16507828 16972957 17115745 17178486 17238333 17286057 17441953 17484499 17511156 17733394 17968114 18180762 18271561 18325492 18511384 18895832 18914778 19394153 19733961 19737320 20065322 20101223 20315854 20529766 20541432 20848593 20951752 21074344 21239280 21770261 22026707 22479888 22512237 22587018 22610082 22666164 22790789 22855882 23032273 23309606 23421244 23635815 23659124 23782705 23995346 24194033 24348204 24433920 24643836 24857466 24874630 24874631 25345186 25366484 25573054 25652259 25774450 25882881 26302522 26376390 26439287 26647858 26905245 26932788 27054370 27094595 27191436 27408609 27581098 27769400 27827272 28120197 28378427 28450915 28553439 28593363 28604635 28890974 29013526 29139104 29343734 29402771 29436665 29491031 29590905 29612557 29616941 29762407 29802344 29826127 29929832 29948642 30090452 30170981 30208479 30241314 30435145 30461781 30548775 30683373 30707994 30888983 31000575 31305911 31339260 31423101 31557782 31764353 31887905 31890399 31893528 32296881 32344688 32355828 32485271 32491822 32569498 32619583 32679370 32723153 32751480 32752319 32918479 33248692 33621868 33691040 33731070 33875961 33878931 33951077 34016756 34294855 34320307 34460239 34536276 34690519 34743446 35282433 35464895 35563539 35712107 35752363 36045450 36151751 36262024 36586443 36821538 36904469 36931229 37043180 37160778 37243151 37318031 37383714 37390589 37507488 37630732 38035986 38116136 38247752 38430673 38445524 38982356 39175982 39180960 39239728 39399168 40173854 40196604 40387124 40575313 40591390 40703222 40867519 41061625 41172955 41182875 41249545 41403766 41422426 41436536 41442341 41544074 41589166 41613948 42035044 42348802 42418084 42534368 42591472 42625254 42945701 43061293 43340443 43352213 43530283 43697559 43905751 44182827 44676200 44729197 44865098 44883830 44910027 44954628 45305419 45688586 45898858 45906428 45909477 45945685 46128076 46247516 46427957 46457856 46571052 46668237 46696593 46718686 46864967 46910446 47025270 47319141 47529357 47695416 47737087 47922711 47986555 48109103 48115277 48115278 48531733 48579379 48642904 48653261 48700891 48766543 48948935 49127943 49258578 49370026 49375719 49417509 49522489 49587396 49645921 50176820 50287060 50400231 50916353 51228280 51394546 51638941 52031567 52077741 52367652 52702748 52800428 53567095 53581214 53586134 53606874 53713014 53828396 53829412 53830602 53832650 54289683 54493213 54539105 54591086 54615781 54622031 54762426 54844990 54912977 54976796 55008284 55014050 55210709 55337339 55401221 55424270 55550921 55567161 55615891 55691901 55713623 55737443 55948544 55985014 56043446 56387350 56524813 56606928 56713552 56840658 57062206 57346400 57579381 57728570 57902462 57935140 58054262 58071123 58074572 58132856 58185394 58641905 58775978 58859575 59023523 59036972 59464593 59793705 59907935 60246171 60399954 60577362 60589682 60694662 60715406 60802233 60862676 60999392 61201220 61454890 61850482 61968753 62180201 62193699 62210247 62337487 62403074 62671448 62793020 62868900 62873545 62980542 63035430 63125616 63224564 63432835 63515678 63545455 63665875 63703130 64154377 64271667 64428736 64511793 64681432 64788463 65393205 65623423 65743242 65824822 66607691 66836598 66865880 66947414 66973070 67095270 67169062 67227834 67287533 67468948 67646312 67688478 67829249 67841515 67951831 68171737 68280530 68339286 68638985 68774379 68870276 68881649 68928540 68963107 69123138 69303178 69632396 69669405 69750536 69780745 69890967 69890968 69893315 69933858 69992868 70084224 70095154 70156997 70278545 70865988 70924884 70948327 71060915 71218746 71490127 71587526 71746462 71930383 71950093 72076281 72269672 72287557 72299832 72426662 72443568 72520073 72709014 72869010 73648243 73665146 73891874 73911410 74157028 74277583 74825788 75041269 75390004 75499502 75559356 75622824 75622825 75646173 75850803 75917088 76039636 76232340 76512652 76634149 76704943 76714458 76763417 76792184 76895648 76986005 77207191 77252217 77379481 77454922 77456781 77568553 77581312 77603950 77608643 77778835 77936940 77998771 78004197 78211862 78402798 78556320 78577570 78637313 78700060 79126789 79333300 79766336 79852326 79979666 80045583 80075749 80234301 80304126 80516007 80551130 80600490 80727036 80813021 80863132 80887952 80987696 81003500 81167171 81179446 81197327 81332143 81439173 81492226 81510157 81563416 81618817 81674782 81686058 81756897 81896370 81933259 82112775 82742611 82818645 82878489 83121692 83235263 83258273 83678433 84103702 84133008 84136000 84173492 84243274 84285623 84451804 84794011 84914462 84916669 85066822 85255550 85306040 85448931 85852291 86100785 86164529 86188410 86421986 86445415 86871614 86871615 87978805 88190453 88435542 88643173 88820235 89194033 89222931 89252153 89558090 89832901 89904598 89943723 89987208 90330453 90374791 90660762 90844184 90873992 90876561 90960358 91597389 91819979 91989718 92001300 92219931 92391084 92409659 92518817 92736188 92944626 93130021 93130022 93224848 93224849 93260132 93431518 93554166 93730409 93788854 94022093 94042337 94230224 94253609 94412545 94566432 94689635 94716515 94772232 94853057 94940436 95265975 95701283 96008713 96300057 96384007 96428622 96643568 96677818 97023549 97240270 97362768 97612389 97783659 97843505 97973387 98075147 98259197 98299011 98494543 98582704 98585345 98795934 98898173 99030164 99075257 99261403 99267150 99747800 99789342`,
+'506': `114932 984114 1845204 1953925 2122975 2196767 2561846 2732323 3019642 3030892 3167573 3244563 3659803 3784434 3897065 3918345 3954901 4253484 4446672 4466015 4906301 5128859 5183693 5915629 5975022 6631034 7093411 7153114 7200041 7576264 8062132 8275702 8323633 8483333 8698851 8806072 9145181 9267769 9284723 9391354 9411399 9628664 9845733 10080320 10236520 10489311 10537981 10667321 10759529 10789972 10963799 11102908 11458071 11471117 11502550 11662742 11685347 11925569 12171659 12324546 12398280 12510878 12624008 12694768 12817939 13316346 13846680 13893596 14772491 15294090 15305240 15894048 16067089 16197610 16241441 16437822 16616620 16946849 16946850 16984449 17032740 17132130 17189677 17259470 17363041 17393207 17415895 17589298 17706537 17732278 17810268 17955766 18158397 18302224 18372968 18430390 18828179 19024706 19041767 19594506 19740112 19763315 19980975 20003527 20438745 20546916 20586572 20985997 21007444 21155323 21208154 21420702 21481146 21698716 21768554 21947653 22147147 22160245 22377815 22499463 23116808 23282832 23299957 23756165 23869735 24082387 24104865 24285858 24311595 24508238 24725825 24838456 25034083 25050038 25090294 25173686 25407406 25847467 25920413 26120084 26509612 26533075 26669055 26834022 26956670 27178262 27346636 27655513 27782503 28297833 28355718 28601770 28677304 28877100 29216198 29246354 29424328 29590752 30525991 30643162 31247589 31904181 32543380 32603633 32626733 32710364 32750510 32933942 33112041 33365932 33695750 33725271 34004470 34334692 34487429 34541863 34664411 34717238 34961968 35486099 35539880 35787450 36042004 36256625 36278828 36378213 36935434 36995273 37011715 37057012 37195861 37265642 37457534 38109772 38120068 38280762 38468214 38834303 39188539 39303359 39343610 39439590 39526584 39956951 40044918 40391316 40418351 40465719 40830387 41160595 41230939 41382147 41470137 41517968 41587307 42015635 42175079 42239546 42309337 42592719 42682609 42709949 43191636 43237273 43318266 43405287 43422537 43452193 43644025 43751755 43797906 44223284 44330098 44430454 44584775 44702857 44800181 45023678 45045866 45462639 45653036 45809008 45939841 46031686 46052429 46145256 46508640 46652477 46874015 47060347 47084486 47274077 47297616 47596607 47731128 47754278 47961808 48453776 48675364 48712195 48783998 48976825 48996569 49905576 50140163 50263751 50323155 50470982 50684552 50933533 50957346 51085303 51119924 51192573 51232472 51449743 51670553 51962254 52228131 52496105 52518793 53341729 53527835 54040221 54306223 54514594 54749427 54766667 54959865 54974237 55171412 55375684 55428811 55461064 55589254 55696885 55818463 56570271 56597272 56605802 56641453 56784842 56931015 57006589 57384901 57549932 57610714 57753602 57793869 57827484 58012107 58098303 58206034 58332301 58419204 58554959 59235795 59258334 59811955 60306104 60493189 60606759 60728397 60876124 60946968 61068510 61538782 61802346 62054060 62107981 62271284 62315111 62437709 63176202 63259351 63323539 63394872 63477921 63516460 63741331 64163367 64238008 64262809 64268668 64382839 64398890 64463828 64599569 65450690 65685470 65984457 66337215 66707058 68215963 68745629 68762510 68815401 68815402 68875140 69025477 69091732 69247929 69270537 69537999 69724380 69750546 69884162 69937550 70595331 70969517 71181155 71395725 71411377 71564252 71717923 71934924 72150572 72204747 72446038 72634965 72677437 72881007 72903645 73026394 73125233 73148972 73262676 73356503 73872164 73899015 74095602 74117290 74711057 74841885 75064463 75434695 75500286 76137276 76442616 76459806 76520646 76573247 77565204 77625948 77642288 77859858 77972406 78387742 78512663 78734254 78794994 78868776 79409334 79569173 79580323 79703905 79816536 79856792 80033124 80186010 80344569 80368942 80678380 80744121 80825553 80908502 80921533 81020140 81191584 81434470 81566151 81755371 81791932 81866673 81913510 81919143 81977953 82099401 82213171 82639107 82760689 83039729 83604828 83682725 83778600 83812099 83965310 83982270 84177693 84290642 84361420 84385264 84478195 84491298 84613836 84808313 85087012 85313220 85399281 85507811 85520851 86209650 86229493 86321248 86442081 86742443 87257460 87350908 87514539 89621922 89899996 90135989 90397998 90434926 90440725 90500169 90557975 90654356 90957527 91070115 91250514 91623717 91663373 92373006 93151201 93187568 94374859 94804055 94820406 94944637 95026693 95096437 95166228 95326659 95362816 95519486 95600067 95888876 95943058 96005454 96148285 96218085 96331676 96765646 96875080 97127906 97697678 97705809 97970833 98049038 98266377 98336111 98444741 98666339 98719226 98891840 98927491 99013397 99458769 99532708 99675356 99735427 99788587 99861526`
+};
+
+/* 各环境增量池 → Set */
+const PASS = {};
+for(const k in ENV_PASS_RAW){
+  PASS[k] = new Set(ENV_PASS_RAW[k].split(/\s+/).filter(Boolean).map(normPass));
+}
+
+/* 环境收录范围（增量合并，带缓存）：GOAT → GOAT；408 → GOAT+408；506 → GOAT+408+506 */
+const rangeCache = {};
+function getRange(env){
+  if(rangeCache[env]) return rangeCache[env];
+  let s;
+  if(env === 'GOAT'){
+    s = PASS.GOAT;
+  }else if(env === '408'){
+    s = new Set([...PASS.GOAT, ...PASS['408']]);
+  }else{
+    s = new Set([...PASS.GOAT, ...PASS['408'], ...PASS['506']]);
+  }
+  rangeCache[env] = s;
+  return s;
+}
+
+/* =====================================================================
+ *  禁限卡表（内置；0=禁止 1=限制 2=准限制，按环境区分）
+ *  ===================================================================== */
+const BANLIST_RAW = {
+  GOAT: {
+    f: `82301904 78706415 34206604 21593977 78010363 03078576 69243953 04031928 17375316 53129443 18144506 41482598 83764718 74191942 12580477 42829885 61740673`,
+    l: `72989439 71413901 34124316 40737112 07572887 74131780 33396948 79575620 77585513 07902349 44519536 33508719 24221739 02851070 08124921 70903634 61441708 26202165 08131171 33184167 43586926 56747793 72302403 45986603 70828912 55144522 05318639 83746708 69162969 19613556 79571449 44763025 72892473 53582587 83555666 37576645 44095762 62279055 35027493 36468556 97077563`,
+    s: `18318842 61587183 77121851 02460565 16226786 53839837 31036355 53046408 03136426 71044499 32807846 70368879 09744376 85742772 28566710`
+  },
+  '408': {
+    f: `44910027 34124316 08131171 33184167 82301904 72989439 78706415 34206604 21593977 78010363 03078576 69243953 04031928 53129443 18144506 55144522 44763025 41482598 83764718 74191942 12580477 42829885 61740673 83555666 28566710 17484499 35316708 03280747`,
+    l: `63519819 71413901 40737112 07572887 74131780 33396948 79575620 77585513 07902349 44519536 33508719 24221739 16226786 08124921 70903634 61441708 26202165 70074904 34853266 43586926 12538374 15341821 31305911 28933734 56747793 70828912 45986603 83746708 05318639 14087893 23171610 73915051 03136426 29762407 69162969 19613556 79571449 17375316 72892473 46411259 67169062 72302403 85602018 98494543 53582587 37576645 44095762 62279055 36468556 57728570 55773067 97077563`,
+    s: `02851070 77121851 09156135 31560081 31036355 53046408 71044499 32807846 70368879 09744376 35027493 85742772`
+  },
+  '506': {
+    f: `72989439 82301904 44910027 9596126 21593977 33184167 34853266 78010363 34124316 78706415 69015963 3078576 34206604 8131171 4031928 12580477 17375316 18144506 42829885 44763025 46411259 53129443 55144522 74191942 79571449 83764718 85602018 29762407 41482598 45986603 69243953 3280747 17484499 28566710 35316708 83555666 61740673 63519819`,
+    l: `7902349 8124921 44519536 70903634 40737112 44330098 46668237 40044918 71413901 7572887 84290642 43586926 33396948 26202165 80344569 85087012 31305911 15341821 23205979 16226786 33508719 31560081 56570271 12538374 3659803 19613556 23557835 42703248 66788016 72302403 72892473 75500286 87910978 97169186 98494543 5318639 14087893 23171610 73915051 91623717 3136426 77565204 22046459 56747793 70828912 83746708 15800838 36468556 46652477 53582587 57728570 62279055 64697231 17078030 80604091 85742772 97077563 44095762`,
+    s: `77585513 77121851 9411399 41172955 86445415 13839120 28933734 9156135 31036355 32807846 67169062 71044499 37576645 51452091`
+  }
+};
+
+const BANLIST = {};                 // env → Map(卡片密码(8位) → 0/1/2)
+for(const env in BANLIST_RAW){
+  const m = new Map();
+  const add = (str, lv) => String(str).split(/\s+/).filter(Boolean).forEach(p => m.set(normPass(p), lv));
+  add(BANLIST_RAW[env].f, 0);
+  add(BANLIST_RAW[env].l, 1);
+  add(BANLIST_RAW[env].s, 2);
+  BANLIST[env] = m;
+}
+const BAN_TAG = { 0: '禁止卡', 1: '限制卡', 2: '准限制卡' };
+
+/* 启动时在控制台打印各环境收录数量，便于维护核对（不显示在前台） */
+console.info('[环境卡表] GOAT:', PASS.GOAT.size,
+  '/ 408(增量):', PASS['408'].size, '→ 范围', getRange('408').size,
+  '/ 506(增量):', PASS['506'].size, '→ 范围', getRange('506').size);
+
+/* —— YGOPro 位码表（仅用于筛选判断，显示层直接用百鸽 text.types）—— */
+const TYPE_BITS = {
+  MONSTER:0x1, SPELL:0x2, TRAP:0x4,
+  NORMAL:0x10, EFFECT:0x20, FUSION:0x40, RITUAL:0x80,
+  QUICKPLAY:0x8000, CONTINUOUS:0x10000, EQUIP:0x20000,
+  FIELD:0x40000, COUNTER:0x80000
+};
+const ATTR_MAP = { 1:'地', 2:'水', 4:'炎', 8:'风', 16:'光', 32:'暗', 64:'神' };
+const RACE_MAP = {
+  1:'战士族', 2:'魔法师族', 4:'天使族', 8:'恶魔族', 16:'不死族',
+  32:'机械族', 64:'水族', 128:'炎族', 256:'岩石族', 512:'鸟兽族',
+  1024:'植物族', 2048:'昆虫族', 4096:'雷族', 8192:'龙族', 16384:'兽族',
+  32768:'兽战士族', 65536:'恐龙族', 131072:'鱼族', 262144:'海龙族',
+  524288:'爬虫类族'
+};
+
+function parseType(raw){
+  const t = raw.data?.type ?? 0;
+  let type = '怪兽', sub = '通常';
+  if(t & TYPE_BITS.SPELL){
+    type = '魔法';
+    if(t & TYPE_BITS.RITUAL)          sub = '仪式';
+    else if(t & TYPE_BITS.QUICKPLAY)  sub = '速攻';
+    else if(t & TYPE_BITS.EQUIP)      sub = '装备';
+    else if(t & TYPE_BITS.FIELD)      sub = '场地';
+    else if(t & TYPE_BITS.CONTINUOUS) sub = '永续';
+  }else if(t & TYPE_BITS.TRAP){
+    type = '陷阱';
+    if(t & TYPE_BITS.COUNTER)         sub = '反击';
+    else if(t & TYPE_BITS.CONTINUOUS) sub = '永续';
+  }else{
+    if(t & TYPE_BITS.RITUAL)          sub = '仪式';
+    else if(t & TYPE_BITS.FUSION)     sub = '融合';
+    else if(t & TYPE_BITS.EFFECT)     sub = '效果';
+  }
+  return { type, sub };
+}
+
+/* —— 过滤：环境密码范围 → 关键词 AND → 类型/属性/种族 —— */
+function filterCard(raw, q){
+  // 环境限制：超出收录范围的一律不显示
+  if(!getRange(q.env).has(normPass(raw.id))) return false;
+  // 关键词 AND：主要匹配卡片名称，兼顾效果 / 种类行 / 调整（对百鸽返回结果做本地复核）
+  const hay = [
+    raw.cn_name, raw.sc_name, raw.jp_name, raw.en_name,
+    raw.text?.types, raw.text?.desc, raw.text?.pdesc
+  ].filter(Boolean).join('\n').toLowerCase();
+  if(q.keywords.length && !q.keywords.every(k => hay.includes(k.toLowerCase()))) return false;
+
+  const { type, sub } = parseType(raw);
+  if(q.type !== '所有' && type !== q.type) return false;
+  if(q.type === '怪兽'){
+    if(q.sub       !== '所有' && sub                                     !== q.sub)       return false;
+    if(q.attribute !== '所有' && (ATTR_MAP[raw.data?.attribute] || '')   !== q.attribute) return false;
+    if(q.race      !== '所有' && (RACE_MAP[raw.data?.race]      || '')   !== q.race)      return false;
+  }else if((q.type === '魔法' || q.type === '陷阱') && q.sub !== '所有'){
+    if(sub !== q.sub) return false;
+  }
+  return true;
+}
+
+/* —— 调用百鸽 API：关键字搜索 —— */
+async function fetchFromBaige(keywords){
+  const url = BAIGE_API + encodeURIComponent(keywords.join(' '));
+  const res = await fetch(url);
+  if(!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  if(data.err) throw new Error(data.err);
+  return data.result || [];
+}
+
+/* —— 调用百鸽 API：按卡片密码查询单张卡（端点密码不含前导零）—— */
+async function fetchCardByPass(pass){
+  const res = await fetch(BAIGE_CARD_API + pass);
+  if(res.status === 404) return null;                 // 密码不存在
+  if(!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  if(data.err) throw new Error(data.err);
+  let card = data.result;
+  if(Array.isArray(card)) card = card[0] || null;     // 兼容对象 / 数组两种返回结构
+  return card || null;
+}
+
+/* =====================================================================
+ *  页面渲染与交互（与数据层解耦）
+ * ===================================================================== */
+const $ = s => document.querySelector(s);
+const listEl = $('#list');
+
+window.__imgFail = function(img){
+  const d = document.createElement('div');
+  d.className = 'ph';
+  d.innerHTML = '<span>CARD IMAGE</span><i>百鸽 API</i>';
+  img.replaceWith(d);
+};
+
+const escHtml = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const escRe   = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function hi(text, kws){
+  let html = escHtml(text);
+  if(kws.length){
+    const re = new RegExp(kws.map(escRe).map(escHtml).join('|'), 'gi');
+    html = html.replace(re, m => `<mark>${m}</mark>`);
+  }
+  return html;
+}
+
+function readQuery(){
+  const val = n => document.querySelector(`input[name="${n}"]:checked`).value;
+  const type = val('type');
+  const q = {
+    keywords: $('#q').value.trim().split(/\s+/).filter(Boolean),
+    env: val('env'),
+    type, sub: '所有', attribute: '所有', race: '所有'
+  };
+  if(type === '怪兽'){
+    q.sub = val('m-sub'); q.attribute = val('m-attr'); q.race = val('m-race');
+  }else if(type === '魔法'){ q.sub = val('s-sub'); }
+  else if(type === '陷阱'){ q.sub = val('t-sub'); }
+  return q;
+}
+
+/* 判断是否为「卡片密码检索」：仅当输入为单个纯整数且大于 107 时生效。
+ * 返回不带前导零的卡片密码（数字），否则返回 null（走关键字检索） */
+function detectPasswordQuery(keywords){
+  if(keywords.length === 1 && /^\d+$/.test(keywords[0])){
+    const n = parseInt(keywords[0], 10);
+    if(n > 107) return n;
+  }
+  return null;
+}
+
+function rowHTML(raw, i, kws, env){
+  const name = raw.cn_name || raw.sc_name || raw.jp_name || raw.en_name || '(未命名)';
+  const types = raw.text?.types || '';
+  const desc = raw.text?.desc || '';
+  const pdesc = raw.text?.pdesc || '';
+  // 内置原效果：命中卡片密码时，原效果在上、API 效果在下且标签改为「新效果」
+  const orig = ORIG_EFFECTS[normPass(raw.id)] || '';
+  // 内置禁限标签：按当前环境查询（0=禁止 1=限制 2=准限制）
+  const banLv = BANLIST[env]?.get(normPass(raw.id));
+  const tag = banLv != null ? BAN_TAG[banLv] : '';
+  const img = raw.id
+    ? `<img src="${escHtml(baigeImgUrl(raw.id))}" alt="${escHtml(name)}" loading="lazy" width="82" height="120" onerror="__imgFail(this)">`
+    : `<div class="ph"><span>CARD IMAGE</span><i>百鸽 API</i></div>`;
+  const delay = Math.min(i, 14) * 28;
+  return `
+  <article class="row" style="animation-delay:${delay}ms">
+    <button class="row-head" type="button" aria-expanded="false">
+      <span class="idx">${String(i+1).padStart(2,'0')}</span>
+      <span class="nm">${hi(name, kws)}${tag ? `<span class="btag">${tag}</span>` : ''}</span>
+      <span class="mt">${escHtml(types)}</span>
+      <span class="plus">+</span>
+    </button>
+    <div class="row-body"><div class="detail"><div class="detail-inner">
+      <figure>
+        ${img}
+        <figcaption>${escHtml(normPass(raw.id))}</figcaption>
+        ${tag ? `<div class="btag under">${tag}</div>` : ''}
+      </figure>
+      <div class="info">
+        ${types ? `<p class="types">${hi(types, kws)}</p>` : ''}
+        ${orig  ? `<p class="tx"><span class="k">原效果</span>${hi(orig, kws)}</p>` : ''}
+        ${desc  ? `<p class="tx"><span class="k">${orig ? '新效果' : '效果'}</span>${hi(desc, kws)}</p>` : ''}
+        ${pdesc ? `<p class="pdesc"><span class="k">调整</span>${hi(pdesc, kws)}</p>` : ''}
+      </div>
+    </div></div></div>
+  </article>`;
+}
+
+function render(list, kws, env){
+  $('#count').textContent = `— ${list.length} 件`;
+  listEl.innerHTML = list.length
+    ? list.map((c,i) => rowHTML(c,i,kws,env)).join('')
+    : `<div class="empty">未返回范围内匹配的卡片 —— 试着减少关键字，或放宽种类 / 属性 / 种族筛选</div>`;
+}
+
+/* —— 仅由「检索」按钮触发 —— */
+let searching = false;
+async function run(){
+  if(searching) return;
+  const q = readQuery();
+
+  // 空关键字：不做实际搜索，仅提示节约 API 流量
+  if(!q.keywords.length){
+    $('#count').textContent = '— 待检索';
+    listEl.innerHTML = `<div class="empty">搜索结果过多容易浪费百鸽API流量，请输入关键字，谢谢！</div>`;
+    $('#status').textContent = 'NO KEYWORDS · 请输入关键字后检索';
+    return;
+  }
+
+  searching = true;
+  $('#go').disabled = true;
+  try{
+    const pass = detectPasswordQuery(q.keywords);
+    if(pass !== null) await passwordSearch(q, pass);
+    else              await keywordSearch(q);
+  }finally{
+    searching = false;
+    $('#go').disabled = false;
+  }
+}
+
+/* 卡片密码检索：完全匹配（不计开头补位的 0），且限制在当前环境收录范围内。
+ * 不在范围内时仅做本地提示，不发起 API 请求以节约流量 */
+async function passwordSearch(q, pass){
+  $('#status').textContent = `RETRIEVING… · 正在按卡片密码 ${pass} 查询百鸽 API`;
+  try{
+    if(!getRange(q.env).has(normPass(pass))){
+      $('#count').textContent = '— 0 件';
+      listEl.innerHTML = `<div class="empty">卡片密码 <b>${escHtml(String(pass))}</b> 不在当前环境（${escHtml(q.env)}）收录范围内</div>`;
+      $('#status').textContent = `OUT OF RANGE · 环境:${q.env} · 卡片密码:${pass}`;
+      return;
+    }
+    const card = await fetchCardByPass(pass);
+    // 完全匹配校验：返回卡的密码（去前导零）必须与输入一致
+    if(!card || barePass(card.id) !== String(pass)){
+      $('#count').textContent = '— 0 件';
+      listEl.innerHTML = `<div class="empty">百鸽 API 未找到卡片密码 <b>${escHtml(String(pass))}</b> 完全匹配的卡片</div>`;
+      $('#status').textContent = `NOT FOUND · 卡片密码:${pass}`;
+      return;
+    }
+    render([card], [], q.env);
+    $('#status').textContent = `SOURCE: 百鸽 API · 环境:${q.env} · 卡片密码:${pass} · 命中 1`;
+  }catch(e){
+    $('#count').textContent = '— 失败';
+    listEl.innerHTML = `<div class="empty">百鸽 API 请求失败<br><b>${escHtml(e.message || e)}</b></div>`;
+    $('#status').textContent = 'API ERROR · 请求失败';
+  }
+}
+
+/* 关键字检索（原有流程） */
+async function keywordSearch(q){
+  $('#status').textContent = 'RETRIEVING… · 正在查询百鸽 API';
+  try{
+    const rawList = await fetchFromBaige(q.keywords);
+    const list = rawList.filter(c => filterCard(c, q));
+    render(list, q.keywords, q.env);
+    $('#status').textContent = `SOURCE: 百鸽 API · 环境:${q.env} · 命中 ${list.length} / 返回 ${rawList.length}`;
+  }catch(e){
+    $('#count').textContent = '— 失败';
+    listEl.innerHTML = `<div class="empty">百鸽 API 请求失败<br><b>${escHtml(e.message || e)}</b></div>`;
+    $('#status').textContent = 'API ERROR · 请求失败';
+  }
+}
+
+/* 次级筛选面板仅随「卡片种类」展开 / 收起；环境单选框不影响次级面板 */
+function updateSubs(){
+  const type = document.querySelector('input[name="type"]:checked').value;
+  const map = { '怪兽':'sub-monster', '魔法':'sub-spell', '陷阱':'sub-trap' };
+  for(const t in map) document.getElementById(map[t]).classList.toggle('show', type === t);
+}
+
+/* —— 事件绑定 —— */
+$('#go').addEventListener('click', run);
+$('#q').addEventListener('keydown', e => {
+  if(e.key === 'Enter' && !e.isComposing) run();   // 回车等同点击检索按钮
+});
+$('#filters').addEventListener('change', e => {
+  if(e.target && e.target.name === 'type') updateSubs();   // 仅种类变化时刷新次级面板
+});
+document.addEventListener('keydown', e => {
+  if(e.key === '/' && document.activeElement !== $('#q') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)){
+    e.preventDefault(); $('#q').focus();
+  }
+});
+listEl.addEventListener('click', e => {
+  const h = e.target.closest('.row-head');
+  if(h){
+    const row = h.closest('.row');
+    const open = row.classList.toggle('open');
+    h.setAttribute('aria-expanded', open);
+  }
+});
+
+/* —— 日夜模式：跟随系统 / 日 / 夜（记忆选择）—— */
+const THEME_KEY = 'tt-theme';
+const themeBtns = document.querySelectorAll('.theme button');
+function applyTheme(mode){
+  document.documentElement.dataset.theme = mode;
+  themeBtns.forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  try{ localStorage.setItem(THEME_KEY, mode); }catch(err){}
+}
+let savedTheme = 'auto';
+try{ savedTheme = localStorage.getItem(THEME_KEY) || 'auto'; }catch(err){}
+applyTheme(savedTheme);
+themeBtns.forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.mode)));
+
+/* —— 初始化：不自动检索 —— */
+updateSubs();
+</script>
+</body>
+</html>
