@@ -185,6 +185,9 @@
     margin-top:70px; border-top:1px solid var(--ink); padding-top:13px;
     font-family:var(--mono); font-size:10.5px; letter-spacing:.16em; color:var(--mute);
   }
+  footer .credit{ font-family:var(--sans); letter-spacing:.04em; font-size:12px; color:var(--dim); margin-top:7px }
+  footer .credit a{ color:var(--ink); text-decoration:underline; text-underline-offset:3px; word-break:break-all }
+  footer .credit a:hover{ background:var(--ink); color:var(--paper) }
 
   @keyframes fadeUp{ from{ opacity:0; transform:translateY(9px) } to{ opacity:1; transform:none } }
   @keyframes reveal{ from{ clip-path:inset(0 100% 0 0) } to{ clip-path:inset(0 -2% 0 0) } }
@@ -230,7 +233,7 @@
           <rect x="4" y="2.5" width="16" height="19" rx="2"/>
           <path d="M12 7l2.7 4.6L12 16.2 9.3 11.6z"/>
         </svg>
-        <span class="cap">TRI-WAR TALENT — CARD INDEX</span>
+        <span class="cap">TRIPLE TACTICS TALENT — CARD SEARCH</span>
       </span>
       <div class="theme" role="group" aria-label="显示模式">
         <button type="button" data-mode="auto">跟随系统</button>
@@ -241,7 +244,7 @@
 
     <h1 class="ttl">三战之才模式<em>（GOAT / 408 / 506 环境）卡牌搜索</em></h1>
 
-    <p class="note">输入关键字进行检索；空格分隔多关键字时为 AND 匹配（须同时包含全部关键字）。检索范围主要为卡片名称，兼顾部分卡片效果。仅输入大于107的整数数字可检索卡片密码。按 <kbd>/</kbd> 快速聚焦搜索框。</p>
+    <p class="note">输入关键字进行检索；空格分隔多关键字时为 AND 匹配（须同时包含全部关键字）。检索范围主要为卡片名称，兼顾部分卡片效果。按 <kbd>/</kbd> 快速聚焦搜索框。</p>
     <p class="note">搜索功能仅供参考，不定期更新功能，如有BUG或不便之处敬请见谅！</p>
     <p class="note">感谢 <a href="https://ygocdb.com/" target="_blank" rel="noopener">百鸽</a> 提供的资料、卡图API接口！接口流量有限，请节约使用。</p>
   </header>
@@ -362,7 +365,9 @@
   </section>
 
   <footer>
-    <span>STATIC SINGLE-FILE BUILD · v0.8 · DATA: 百鸽 API · 禁限表: 内置</span>
+    <span>STATIC SINGLE-FILE BUILD · v0.9 · DATA: 百鸽 API · 禁限表: 内置</span>
+    <div class="credit">站长：神之吹息（B站同名）。本站首次上线：2026年11月30日。</div>
+    <div class="credit">408环境资讯站：<a href="https://masteryuten.github.io/ygo408/" target="_blank" rel="noopener">https://masteryuten.github.io/ygo408/</a> 。</div>
   </footer>
 </div>
 
@@ -371,10 +376,9 @@
  *  数据层
  *  - 卡片资料 / 卡图：百鸽 API（https://ygocdb.com/api）
  *      搜索端点： https://ygocdb.com/api/v0/?search=关键字
- *      单卡端点： https://ygocdb.com/api/v0/card/<卡片密码>
  *      卡图 CDN：  https://cdn.233.momobako.com/ygopro/pics/<卡片密码>.jpg
- *      ★ 对百鸽 API 的一切调用（搜索 / 单卡 / 卡图）均使用「不带前导零」
- *        的卡片密码（barePass）；网页内部的匹配与显示使用补齐 8 位的
+ *      ★ 对百鸽 API 的一切调用（搜索 / 卡图）均使用「不带前导零」的
+ *        卡片密码（barePass）；网页内部的匹配与显示使用补齐 8 位的
  *        密码（normPass），两者互不影响。
  *  - 环境收录范围：网页内置卡片密码表（增量模式：GOAT 为基础池；
  *      408 = GOAT + 408；506 = GOAT + 408 + 506）
@@ -383,7 +387,6 @@
  * ===================================================================== */
 
 const BAIGE_API = 'https://ygocdb.com/api/v0/?search=';
-const BAIGE_CARD_API = 'https://ygocdb.com/api/v0/card/';
 
 /* 密码规范化（网页内部匹配 / 显示用）：统一补齐 8 位数字字符串 */
 function normPass(id){
@@ -493,12 +496,17 @@ console.info('[环境卡表] GOAT:', PASS.GOAT.size,
   '/ 408(增量):', PASS['408'].size, '→ 范围', getRange('408').size,
   '/ 506(增量):', PASS['506'].size, '→ 范围', getRange('506').size);
 
-/* —— YGOPro 位码表（仅用于筛选判断，显示层直接用百鸽 text.types）—— */
+/* —— YGOPro 位码表
+ *    v0.9 修正：此前速攻/永续/装备/场地/反击的位值整体错位，导致魔法·陷阱
+ *    按具体种类筛选时无法命中（卡片被错误归类）。现按 YGOPro 标准位码修正：
+ *    速攻=0x10000 永续=0x20000 装备=0x40000 场地=0x80000 反击=0x100000 —— */
 const TYPE_BITS = {
   MONSTER:0x1, SPELL:0x2, TRAP:0x4,
   NORMAL:0x10, EFFECT:0x20, FUSION:0x40, RITUAL:0x80,
-  QUICKPLAY:0x8000, CONTINUOUS:0x10000, EQUIP:0x20000,
-  FIELD:0x40000, COUNTER:0x80000
+  TRAPMONSTER:0x100, SPIRIT:0x200, UNION:0x400, DUAL:0x800,
+  SYNCHRO:0x2000, TOKEN:0x4000,
+  QUICKPLAY:0x10000, CONTINUOUS:0x20000, EQUIP:0x40000,
+  FIELD:0x80000, COUNTER:0x100000
 };
 const ATTR_MAP = { 1:'地', 2:'水', 4:'炎', 8:'风', 16:'光', 32:'暗', 64:'神' };
 const RACE_MAP = {
@@ -564,18 +572,6 @@ async function fetchFromBaige(keywords){
   return data.result || [];
 }
 
-/* —— 调用百鸽 API：按卡片密码查询单张卡（端点密码不含前导零）—— */
-async function fetchCardByPass(pass){
-  const res = await fetch(BAIGE_CARD_API + pass);
-  if(res.status === 404) return null;                 // 密码不存在
-  if(!res.ok) throw new Error('HTTP ' + res.status);
-  const data = await res.json();
-  if(data.err) throw new Error(data.err);
-  let card = data.result;
-  if(Array.isArray(card)) card = card[0] || null;     // 兼容对象 / 数组两种返回结构
-  return card || null;
-}
-
 /* =====================================================================
  *  页面渲染与交互（与数据层解耦）
  * ===================================================================== */
@@ -614,16 +610,6 @@ function readQuery(){
   }else if(type === '魔法'){ q.sub = val('s-sub'); }
   else if(type === '陷阱'){ q.sub = val('t-sub'); }
   return q;
-}
-
-/* 判断是否为「卡片密码检索」：仅当输入为单个纯整数且大于 107 时生效。
- * 返回不带前导零的卡片密码（数字），否则返回 null（走关键字检索） */
-function detectPasswordQuery(keywords){
-  if(keywords.length === 1 && /^\d+$/.test(keywords[0])){
-    const n = parseInt(keywords[0], 10);
-    if(n > 107) return n;
-  }
-  return null;
 }
 
 function rowHTML(raw, i, kws, env){
@@ -687,46 +673,6 @@ async function run(){
 
   searching = true;
   $('#go').disabled = true;
-  try{
-    const pass = detectPasswordQuery(q.keywords);
-    if(pass !== null) await passwordSearch(q, pass);
-    else              await keywordSearch(q);
-  }finally{
-    searching = false;
-    $('#go').disabled = false;
-  }
-}
-
-/* 卡片密码检索：完全匹配（不计开头补位的 0），且限制在当前环境收录范围内。
- * 不在范围内时仅做本地提示，不发起 API 请求以节约流量 */
-async function passwordSearch(q, pass){
-  $('#status').textContent = `RETRIEVING… · 正在按卡片密码 ${pass} 查询百鸽 API`;
-  try{
-    if(!getRange(q.env).has(normPass(pass))){
-      $('#count').textContent = '— 0 件';
-      listEl.innerHTML = `<div class="empty">卡片密码 <b>${escHtml(String(pass))}</b> 不在当前环境（${escHtml(q.env)}）收录范围内</div>`;
-      $('#status').textContent = `OUT OF RANGE · 环境:${q.env} · 卡片密码:${pass}`;
-      return;
-    }
-    const card = await fetchCardByPass(pass);
-    // 完全匹配校验：返回卡的密码（去前导零）必须与输入一致
-    if(!card || barePass(card.id) !== String(pass)){
-      $('#count').textContent = '— 0 件';
-      listEl.innerHTML = `<div class="empty">百鸽 API 未找到卡片密码 <b>${escHtml(String(pass))}</b> 完全匹配的卡片</div>`;
-      $('#status').textContent = `NOT FOUND · 卡片密码:${pass}`;
-      return;
-    }
-    render([card], [], q.env);
-    $('#status').textContent = `SOURCE: 百鸽 API · 环境:${q.env} · 卡片密码:${pass} · 命中 1`;
-  }catch(e){
-    $('#count').textContent = '— 失败';
-    listEl.innerHTML = `<div class="empty">百鸽 API 请求失败<br><b>${escHtml(e.message || e)}</b></div>`;
-    $('#status').textContent = 'API ERROR · 请求失败';
-  }
-}
-
-/* 关键字检索（原有流程） */
-async function keywordSearch(q){
   $('#status').textContent = 'RETRIEVING… · 正在查询百鸽 API';
   try{
     const rawList = await fetchFromBaige(q.keywords);
@@ -737,6 +683,9 @@ async function keywordSearch(q){
     $('#count').textContent = '— 失败';
     listEl.innerHTML = `<div class="empty">百鸽 API 请求失败<br><b>${escHtml(e.message || e)}</b></div>`;
     $('#status').textContent = 'API ERROR · 请求失败';
+  }finally{
+    searching = false;
+    $('#go').disabled = false;
   }
 }
 
