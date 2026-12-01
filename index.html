@@ -251,7 +251,7 @@
     transition:background .12s, color .12s;
   }
   .info .refname:hover{ background:var(--ink); color:var(--paper) }
-  /* 「跳转到百鸽」按钮：方框样式，悬停反色，新标签页打开 */
+  /* 「到百鸽查阅详情」按钮：方框样式，悬停反色，新标签页打开 */
   .jumpbtn{
     display:inline-block; margin-top:16px; padding:5px 16px;
     border:1px solid var(--ink); background:transparent; color:var(--ink);
@@ -410,6 +410,7 @@
           <label class="opt"><input type="radio" name="m-attr" value="暗"><span>暗</span></label>
         </div>
       </div>
+      <!-- 种族：排序规则按此处的显示顺序自动同步（无论后续版本如何调整） -->
       <div class="fgroup">
         <span class="lab">种族</span>
         <div class="opts">
@@ -502,7 +503,7 @@
   </section>
 
   <footer>
-    <span>STATIC SINGLE-FILE BUILD · v1.02 · DATA: database/ · 卡图: 百鸽 API</span>
+    <span>STATIC SINGLE-FILE BUILD · v1.03 · DATA: database/ · 卡图: 百鸽 API</span>
     <div class="credit">站长：<a href="https://space.bilibili.com/839586" target="_blank" rel="noopener">神之吹息（B站同名）</a>。本站首次上线：2026年11月30日。</div>
     <div class="credit"><a href="https://masteryuten.github.io/ygo408/" target="_blank" rel="noopener">408环境资讯站</a></div>
     <div class="credit"><a href="https://masteryuten.github.io/ygo408/Articles/Modification/2.2026-6-26/2.2026-6-26.html" target="_blank" rel="noopener">三战之才模式介绍</a></div>
@@ -533,10 +534,11 @@
  *  - 检索：完全本地完成（cards.js），零网络请求；关键字可命中主名 +
  *    各语言/译风译名 + 种类行 + 效果文本 + 调整；匹配前对空格、连字符、
  *    中点「·・」做归一化。禁限情况按所选环境的禁限表筛选。
- *  - 排序：关键字与卡片名称完全一致的结果强制排在最前。
+ *  - 排序：大类 怪兽→魔法→陷阱；组内多级指标排序（详见 sortResults）；
+ *    关键字与卡片名称完全一致的结果强制排在最前（其组内同样适用排序）。
  *  - 卡名跳转：通常怪兽以外的怪兽，效果文本中「」引用的卡名可点击，
  *    点击后重置其余检索条件、以该卡名为唯一关键字重新检索（保留环境）。
- *  - 百鸽跳转：每个结果的详情底部提供「跳转到百鸽」按钮，链接为
+ *  - 百鸽跳转：每个结果的详情底部提供「到百鸽查阅详情」按钮，链接为
  *    https://ygocdb.com/card/<不补零的卡片密码>，新标签页打开。
  *  - 卡图：仍调用百鸽 API；对百鸽的调用均使用不带前导零的密码。
  *  - 分页：每页 20 条，编号跨页顺延；页码显示于检索结果顶部与底部；
@@ -685,6 +687,61 @@ function parseType(raw){
 }
 
 /* =====================================================================
+ *  排序规则
+ *  大类：怪兽(0) → 魔法(1) → 陷阱(2)
+ *  怪兽组内：种类(通常→效果→仪式→融合) → 攻击力↑ → 守备力↑ → 等级↑
+ *            → 属性(风→水→炎→地→光→暗) → 种族(按种族单选框显示顺序)
+ *            → 卡片密码↑
+ *  魔法组内：种类(通常→仪式→速攻→装备→永续→场地) → 卡片密码↑
+ *  陷阱组内：种类(通常→反击→永续) → 卡片密码↑
+ *  各级相同则交给下一指标；全部相同由 sort 的稳定性保持卡库序。
+ *  ===================================================================== */
+const SUB_SEQ_MONSTER = { '通常':0, '效果':1, '仪式':2, '融合':3 };
+const SUB_SEQ_SPELL   = { '通常':0, '仪式':1, '速攻':2, '装备':3, '永续':4, '场地':5 };
+const SUB_SEQ_TRAP    = { '通常':0, '反击':1, '永续':2 };
+const ATTR_SEQ        = { '风':0, '水':1, '炎':2, '地':3, '光':4, '暗':5 };
+
+/* 种族排序：动态读取「种族」单选框的显示顺序（跳过「所有」），
+ * 后续版本无论怎样调整单选框，排序都会自动跟随 */
+const RACE_SEQ = {};
+document.querySelectorAll('input[name="m-race"]').forEach((inp, i) => {
+  if(inp.value !== '所有') RACE_SEQ[inp.value] = i;
+});
+
+function numOr(v, fallback){
+  return (typeof v === 'number') ? v : fallback;
+}
+
+function cmpCard(a, b){
+  const A = parseType(a), B = parseType(b);
+  const ga = A.type === '怪兽' ? 0 : A.type === '魔法' ? 1 : 2;
+  const gb = B.type === '怪兽' ? 0 : B.type === '魔法' ? 1 : 2;
+  if(ga !== gb) return ga - gb;
+  if(ga === 0){
+    let d = (SUB_SEQ_MONSTER[A.sub] ?? 99) - (SUB_SEQ_MONSTER[B.sub] ?? 99);
+    if(d) return d;
+    d = numOr(a.data?.atk,  Infinity) - numOr(b.data?.atk,  Infinity); if(d) return d;
+    d = numOr(a.data?.def,  Infinity) - numOr(b.data?.def,  Infinity); if(d) return d;
+    d = numOr(a.data?.level,Infinity) - numOr(b.data?.level,Infinity); if(d) return d;
+    d = (ATTR_SEQ[ATTR_MAP[a.data?.attribute]] ?? 99)
+      - (ATTR_SEQ[ATTR_MAP[b.data?.attribute]] ?? 99);
+    if(d) return d;
+    d = (RACE_SEQ[RACE_MAP[a.data?.race]] ?? 9999)
+      - (RACE_SEQ[RACE_MAP[b.data?.race]] ?? 9999);
+    if(d) return d;
+  }else{
+    const seq = ga === 1 ? SUB_SEQ_SPELL : SUB_SEQ_TRAP;
+    const d = (seq[A.sub] ?? 99) - (seq[B.sub] ?? 99);
+    if(d) return d;
+  }
+  return Number(normPass(a.id)) - Number(normPass(b.id));
+}
+
+function sortResults(list){
+  return list.slice().sort(cmpCard);
+}
+
+/* =====================================================================
  *  数值筛选（等级 / 攻击力 / 守备力）
  *  等级允许 1～12；攻击力·守备力允许 0～5000；须为非负整数。
  *  超出范围 → 「卡池不存在该类数值的卡片！」
@@ -799,9 +856,10 @@ function localSearch(q){
   return out;
 }
 
-/* 完全匹配排序：关键字与卡片任一名称完全一致的结果排在最前（各组内保持原序） */
+/* 完全匹配排序：关键字与卡片任一名称完全一致的结果强制排在最前；
+ * 置顶组与普通组内部均按 sortResults 的多级指标排序 */
 function rankExactFirst(list, keywords){
-  if(!keywords.length) return { list, exact: 0 };
+  if(!keywords.length) return { list: sortResults(list), exact: 0 };
   const kwsN = keywords.map(normKey);
   const isExact = c => {
     const names = [c.cn_name];
@@ -810,7 +868,7 @@ function rankExactFirst(list, keywords){
   };
   const exact = [], rest = [];
   for(const c of list) (isExact(c) ? exact : rest).push(c);
-  return { list: exact.concat(rest), exact: exact.length };
+  return { list: sortResults(exact).concat(sortResults(rest)), exact: exact.length };
 }
 
 /* =====================================================================
@@ -925,7 +983,7 @@ function rowHTML(raw, i, kws, env){
         ${orig  ? `<p class="tx"><span class="k">原效果</span>${origHtml}</p>` : ''}
         ${desc  ? `<p class="tx"><span class="k">${effLabel}</span>${descHtml}</p>` : ''}
         ${pdesc ? `<p class="pdesc"><span class="k">调整</span>${hi(pdesc, kws)}</p>` : ''}
-        <a class="jumpbtn" href="${escHtml(baigeCardUrl(raw.id))}" target="_blank" rel="noopener" title="在百鸽查看该卡片详情">跳转到百鸽</a>
+        <a class="jumpbtn" href="${escHtml(baigeCardUrl(raw.id))}" target="_blank" rel="noopener" title="在百鸽查看该卡片详情">到百鸽查阅详情</a>
       </div>
     </div></div></div>
   </article>`;
