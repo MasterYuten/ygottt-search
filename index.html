@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- 文件名：index.html —— 下载/复制本文件时请保存或重命名为 index.html（UTF-8 编码） -->
 <html lang="zh-CN" data-theme="auto">
 <head>
 <meta charset="UTF-8">
@@ -237,6 +238,12 @@
   figcaption{ margin-top:8px; text-align:center; font-family:var(--mono); font-size:10px; letter-spacing:.14em; color:var(--faint); white-space:pre-line }
   .info{ flex:1; min-width:0; padding-top:2px }
   .info .k{ display:inline-block; vertical-align:2px; margin-right:12px; font-family:var(--mono); font-size:10px; font-weight:500; letter-spacing:.3em; color:var(--faint) }
+  /* 详情首行卡名：位于种类行上方，便于选中复制 */
+  .info .cname{
+    font-family:var(--serif); font-weight:700; font-size:19px;
+    letter-spacing:.03em; line-height:1.45; margin-bottom:10px;
+    word-break:break-word;
+  }
   .info .types{
     font-family:var(--mono); font-size:12px; line-height:1.7; color:var(--soft);
     letter-spacing:.04em; white-space:pre-line; margin-bottom:14px;
@@ -244,13 +251,24 @@
   .info .tx{ font-size:14px; line-height:1.9; max-width:58ch; white-space:pre-line }
   .info .tx + .tx{ margin-top:14px }
   .info .pdesc{ margin-top:14px; font-size:13px; line-height:1.85; color:var(--dim); max-width:58ch; white-space:pre-line }
-  /* 效果文本中「」引用的卡名 → 可点击跳转检索 */
+  /* 效果文本中「」引用的卡名 → 可点击跳转检索（所有卡片种类） */
   .info .refname{
     color:var(--ink); text-decoration:none; cursor:pointer;
     border-bottom:1px dashed var(--ink); padding:0 1px;
     transition:background .12s, color .12s;
   }
   .info .refname:hover{ background:var(--ink); color:var(--paper) }
+  /* 百鸽API详情区：加载占位 / 失败提示 */
+  .apiloading{
+    font-family:var(--mono); font-size:11px; letter-spacing:.15em;
+    color:var(--faint); padding:4px 0;
+    animation:pulse 1.2s ease-in-out infinite;
+  }
+  .apifail{
+    font-family:var(--mono); font-size:11px; letter-spacing:.08em;
+    color:var(--mute); padding:4px 0; line-height:1.8;
+  }
+  @keyframes pulse{ 50%{ opacity:.35 } }
   /* 「到百鸽查阅详情」按钮：方框样式，悬停反色，新标签页打开 */
   .jumpbtn{
     display:inline-block; margin-top:16px; padding:5px 16px;
@@ -315,6 +333,7 @@
     .btag{ font-size:9px; letter-spacing:.12em; padding:1px 5px; margin-left:8px }
     .mt{ font-size:10px; max-width:100% }
     .detail-inner{ flex-direction:column; gap:18px; padding:20px 8px 24px }
+    .info .cname{ font-size:17px }
     .info .tx{ font-size:14.5px; max-width:none }
     .info .pdesc{ max-width:none }
     .jumpbtn{ padding:7px 18px }
@@ -342,9 +361,9 @@
 
     <h1 class="ttl">三战之才模式<em>（GOAT / 408 / 506 环境）卡牌检索</em></h1>
 
-    <p class="note">输入关键字进行检索；空格分隔多关键字时为 AND 匹配（须同时包含全部关键字）。检索范围主要为卡片名称（含各语言及不同译风的译名），兼顾部分卡片效果。按 <kbd>/</kbd> 快速聚焦检索框。</p>
+    <p class="note">输入关键字进行检索；空格分隔多关键字时为 AND 匹配（须同时包含全部关键字）。检索范围主要为卡片名称（含各语言及不同译风的译名），兼顾部分卡片效果，效果文本中「」引用的卡名可直接点击跳转检索。按 <kbd>/</kbd> 快速聚焦检索框。卡片资料在检索时即从百鸽预取，展开详情即时显示。</p>
     <p class="note">检索功能仅供参考，不定期更新功能，如有BUG或不便之处敬请见谅！</p>
-    <p class="note">感谢 <a href="https://ygocdb.com/" target="_blank" rel="noopener">百鸽</a> 提供的资料、卡图API接口！卡图接口流量有限，请节约使用。</p>
+    <p class="note">感谢 <a href="https://ygocdb.com/" target="_blank" rel="noopener">百鸽</a> 提供的资料、卡图API接口！每次检索与翻页会预取当页卡片资料，接口流量有限，请节约使用。</p>
   </header>
 
   <section class="search">
@@ -503,8 +522,8 @@
   </section>
 
   <footer>
-    <span>STATIC SINGLE-FILE BUILD · v1.03 · DATA: database/ · 卡图: 百鸽 API</span>
-    <div class="credit">站长：<a href="https://space.bilibili.com/839586" target="_blank" rel="noopener">神之吹息（B站同名）</a>。本站首次上线：2026年11月30日。</div>
+    <span>STATIC SINGLE-FILE BUILD · v1.04 · DATA: database/ + 百鸽 API · 卡图: 百鸽 API</span>
+    <div class="credit">站长：<a href="https://space.bilibili.com/839586" target="_blank" rel="noopener">神之吹息（B站同名）</a>。本站首次上线：2026年11月30日。开源地址：<a href="https://github.com/MasterYuten/ygottt-search" target="_blank" rel="noopener">https://github.com/MasterYuten/ygottt-search</a> 。</div>
     <div class="credit"><a href="https://masteryuten.github.io/ygo408/" target="_blank" rel="noopener">408环境资讯站</a></div>
     <div class="credit"><a href="https://masteryuten.github.io/ygo408/Articles/Modification/2.2026-6-26/2.2026-6-26.html" target="_blank" rel="noopener">三战之才模式介绍</a></div>
     <div class="credit envintro">■408环境（经典卡池·现代规则）
@@ -524,47 +543,53 @@
 
 <script>
 /* =====================================================================
- *  架构总览
- *  - 固定数据：database/ 目录五个 .js 文件（<script> 同步加载，双端可用）
- *      GOAT.js / ENV408.js / ENV506.js ：卡池密码 + 禁限表
- *      origfx.js                       ：原效果表
- *      cards.js                        ：本地卡库（由 build-cards.js 从百鸽
- *        cards.json 按三环境并集预生成；轻量字段，含效果文本与各语言译名）
- *    日常版本更新不修改这些文件；如新功能必须改动，将先行提请确认。
- *  - 检索：完全本地完成（cards.js），零网络请求；关键字可命中主名 +
- *    各语言/译风译名 + 种类行 + 效果文本 + 调整；匹配前对空格、连字符、
- *    中点「·・」做归一化。禁限情况按所选环境的禁限表筛选。
+ *  架构总览（混合模式）
+ *  - 本地检索索引层：database/ 目录五个 .js 文件（<script> 同步加载，
+ *    GitHub Pages 与本地 file:// 双端可用）
+ *      GOAT.js / ENV408.js / ENV506.js ：卡池密码 + 禁限卡表
+ *      origfx.js                       ：原效果表（百鸽API无此数据）
+ *      cards.js                        ：检索索引（build-cards.js 从百鸽
+ *        cards.json 预生成）——用于关键字匹配（效果文本 / 各语言译名 /
+ *        种类行）、环境范围、禁限筛选、类型·属性·种族·数值筛选与排序
+ *  - 百鸽API详情层：每次检索 / 翻页时在后台预取当前页（20张）结果的
+ *    最新卡片资料（并发限流4，会话缓存，同一卡只请求一次），展开详情
+ *    时优先读缓存，基本无卡顿；卡图始终来自百鸽CDN。
+ *      单卡接口：  https://ygocdb.com/api/v0/card/<不补零密码>?show=all
+ *      失败兜底1： https://ygocdb.com/api/v0/?search=<密码>（支持按密码查询）
+ *      失败兜底2： 显示本地快照资料（cards.js），收起后再次展开可重试
+ *      JSONP：     接口支持 callback 参数，fetch 不可用时自动转 JSONP
+ *  - 详情排版：卡名 → 种类行 → 原效果（本地 origfx.js）→ 新效果/描述
+ *    （API）→ 调整（API）；各行为相邻的块级元素且之间无多余空白文本
+ *    节点，选择复制时为连续换行、行间无空行。
+ *  - 卡名跳转：所有卡片（怪兽/魔法/陷阱）的效果文本中「」引用的卡名
+ *    均可点击，点击后重置其余检索条件、以该卡名为唯一关键字重新检索
+ *    （保留环境）。
+ *  - 百鸽跳转：详情底部「到百鸽查阅详情」按钮，链接为
+ *    https://ygocdb.com/card/<不补零的卡片密码>，新标签页打开。
  *  - 排序：大类 怪兽→魔法→陷阱；组内多级指标排序（详见 sortResults）；
  *    关键字与卡片名称完全一致的结果强制排在最前（其组内同样适用排序）。
- *  - 卡名跳转：通常怪兽以外的怪兽，效果文本中「」引用的卡名可点击，
- *    点击后重置其余检索条件、以该卡名为唯一关键字重新检索（保留环境）。
- *  - 百鸽跳转：每个结果的详情底部提供「到百鸽查阅详情」按钮，链接为
- *    https://ygocdb.com/card/<不补零的卡片密码>，新标签页打开。
- *  - 卡图：仍调用百鸽 API；对百鸽的调用均使用不带前导零的密码。
- *  - 分页：每页 20 条，编号跨页顺延；页码显示于检索结果顶部与底部；
- *    无关键字检索上限 60 条（3 页），超出则提示输入关键字。
+ *  - 分页：每页 20 条，编号跨页顺延；无关键字检索上限 60 条（3 页）。
  * ===================================================================== */
 
-const BAIGE_IMG = 'https://cdn.233.momobako.com/ygopro/pics/';
-const BAIGE_CARD = 'https://ygocdb.com/card/';
+const BAIGE_API      = 'https://ygocdb.com/api/v0/?search=';          // 检索接口（详情兜底）
+const BAIGE_CARD_API = 'https://ygocdb.com/api/v0/card/';             // 单卡详情接口
+const BAIGE_IMG      = 'https://cdn.233.momobako.com/ygopro/pics/';
+const BAIGE_CARD     = 'https://ygocdb.com/card/';                    // 卡片页面
 
 /* 密码规范化（网页内部匹配 / 显示用）：统一补齐 8 位数字字符串 */
 function normPass(id){
   return String(id ?? '').replace(/\D/g, '').padStart(8, '0');
 }
 
-/* 卡片密码（卡图 URL / 百鸽卡片页专用）：删去开头补位的 0 */
+/* 卡片密码（API 调用 / URL 专用）：删去开头补位的 0 */
 function barePass(id){
   const s = String(id ?? '').replace(/\D/g, '');
   return s.replace(/^0+/, '') || '0';
 }
 
-/* 卡图 URL 构造（调用百鸽 API，密码不含前导零） */
 function baigeImgUrl(id){
   return BAIGE_IMG + barePass(id) + '.jpg';
 }
-
-/* 百鸽卡片页 URL 构造（密码不含前导零） */
 function baigeCardUrl(id){
   return BAIGE_CARD + barePass(id);
 }
@@ -604,7 +629,7 @@ if(!window.DB_ORIGFX || typeof window.DB_ORIGFX !== 'object'){
 }
 const ORIG_EFFECTS = window.DB_ORIGFX || {};
 
-/* 本地卡库（cards.js 静态预生成） */
+/* 本地检索索引（cards.js 静态预生成） */
 function expandRec(r){
   return {
     id: r.i,
@@ -620,6 +645,8 @@ if(Array.isArray(window.DB_CARDS) && window.DB_CARDS.length){
 }else{
   DB_PROBLEMS.push('database/cards.js');
 }
+/* 密码 → 本地记录 索引（展开详情时按行 data-bare 找回记录） */
+const CARD_BY_BARE = new Map(CARD_DB.map(c => [barePass(c.id), c]));
 
 /* 环境收录范围（增量合并，带缓存）：GOAT → GOAT；408 → GOAT+408；506 → 三池并集 */
 const rangeCache = {};
@@ -642,11 +669,11 @@ console.info('[环境卡表] GOAT:', PASS.GOAT ? PASS.GOAT.size : '缺失',
   '/ 506(增量):', PASS['506'] ? PASS['506'].size : '缺失',
   '→ 范围', getRange('506').size,
   '/ 原效果:', Object.keys(ORIG_EFFECTS).length, '条',
-  '/ 本地卡库:', CARD_DB.length, '张');
+  '/ 检索索引:', CARD_DB.length, '张');
 
 const BAN_TAG = { 0: '禁止卡', 1: '限制卡', 2: '准限制卡' };
 
-/* —— YGOPro 位码表（速攻/永续/装备/场地/反击按标准位码）—— */
+/* —— YGOPro 位码表 —— */
 const TYPE_BITS = {
   MONSTER:0x1, SPELL:0x2, TRAP:0x4,
   NORMAL:0x10, EFFECT:0x20, FUSION:0x40, RITUAL:0x80,
@@ -694,15 +721,13 @@ function parseType(raw){
  *            → 卡片密码↑
  *  魔法组内：种类(通常→仪式→速攻→装备→永续→场地) → 卡片密码↑
  *  陷阱组内：种类(通常→反击→永续) → 卡片密码↑
- *  各级相同则交给下一指标；全部相同由 sort 的稳定性保持卡库序。
  *  ===================================================================== */
 const SUB_SEQ_MONSTER = { '通常':0, '效果':1, '仪式':2, '融合':3 };
 const SUB_SEQ_SPELL   = { '通常':0, '仪式':1, '速攻':2, '装备':3, '永续':4, '场地':5 };
 const SUB_SEQ_TRAP    = { '通常':0, '反击':1, '永续':2 };
 const ATTR_SEQ        = { '风':0, '水':1, '炎':2, '地':3, '光':4, '暗':5 };
 
-/* 种族排序：动态读取「种族」单选框的显示顺序（跳过「所有」），
- * 后续版本无论怎样调整单选框，排序都会自动跟随 */
+/* 种族排序：动态读取「种族」单选框的显示顺序（跳过「所有」） */
 const RACE_SEQ = {};
 document.querySelectorAll('input[name="m-race"]').forEach((inp, i) => {
   if(inp.value !== '所有') RACE_SEQ[inp.value] = i;
@@ -743,10 +768,6 @@ function sortResults(list){
 
 /* =====================================================================
  *  数值筛选（等级 / 攻击力 / 守备力）
- *  等级允许 1～12；攻击力·守备力允许 0～5000；须为非负整数。
- *  超出范围 → 「卡池不存在该类数值的卡片！」
- *  数学交集为空 → 「请确认数字范围！」
- *  仅在「卡片种类 = 怪兽」时启用；无输入不启用。
  *  ===================================================================== */
 const NUM_LIMITS = { lv:[1,12], atk:[0,5000], def:[0,5000] };
 const NUM_KEYS = ['lower','upper','exact'];
@@ -792,7 +813,7 @@ function matchNum(v, f){
   return true;
 }
 
-/* —— 文本归一化：小写化；去除空格 / 连字符 / 中点（・·），便于跨译名匹配 —— */
+/* —— 文本归一化：小写化；去除空格 / 连字符 / 中点（・·） —— */
 function normKey(s){
   return String(s).toLowerCase().replace(/[\s\-·・]/g, '');
 }
@@ -808,7 +829,6 @@ function cardHaystack(raw){
 /* —— 过滤：环境范围 → 禁限情况 → 关键词 AND → 数值 → 类型/属性/种族 —— */
 function filterCard(raw, q){
   if(!getRange(q.env).has(normPass(raw.id))) return false;
-  // 禁限情况：0=禁止卡 1=限制卡 2=准限制卡；不在禁限表内 = 无限制
   if(q.ban && q.ban !== '所有'){
     const bl = BANLIST[q.env]?.get(normPass(raw.id));
     if(q.ban === '无限制'){
@@ -847,7 +867,7 @@ function filterCard(raw, q){
   return true;
 }
 
-/* 本地检索：遍历卡库，全部条件在本地判定 */
+/* 本地检索：全部条件在索引上判定，仅确定命中密码集合 */
 function localSearch(q){
   const out = [];
   for(const c of CARD_DB){
@@ -856,8 +876,7 @@ function localSearch(q){
   return out;
 }
 
-/* 完全匹配排序：关键字与卡片任一名称完全一致的结果强制排在最前；
- * 置顶组与普通组内部均按 sortResults 的多级指标排序 */
+/* 完全匹配排序：关键字与卡片任一名称完全一致的结果强制排在最前 */
 function rankExactFirst(list, keywords){
   if(!keywords.length) return { list: sortResults(list), exact: 0 };
   const kwsN = keywords.map(normKey);
@@ -869,6 +888,162 @@ function rankExactFirst(list, keywords){
   const exact = [], rest = [];
   for(const c of list) (isExact(c) ? exact : rest).push(c);
   return { list: sortResults(exact).concat(sortResults(rest)), exact: exact.length };
+}
+
+/* =====================================================================
+ *  百鸽API详情获取与预取
+ *  优先级：单卡接口 → 密码搜索接口 → 本地快照兜底
+ *  fetch 失败（CORS/网络）时自动转 JSONP（接口支持 callback 参数）
+ *  ===================================================================== */
+const detailCache = new Map();   // bareId → API 卡片对象
+const inflight    = new Map();   // bareId → 进行中的请求 Promise
+const PREFETCH_CONCURRENCY = 4;  // 检索时预取的并发上限（对API友好）
+let prefetchToken = 0;           // 新检索开始后中止旧的预取队列
+
+/* JSONP：不受 CORS 限制的跨域方案（百鸽接口官方支持 callback 参数） */
+function jsonpFetch(url, timeout = 12000){
+  return new Promise((resolve, reject) => {
+    const cb = '__baige_' + Math.random().toString(36).slice(2);
+    const s = document.createElement('script');
+    const timer = setTimeout(() => { cleanup(); reject(new Error('JSONP 超时')); }, timeout);
+    function cleanup(){ clearTimeout(timer); try{ delete window[cb]; }catch(e){ window[cb] = undefined; } s.remove(); }
+    window[cb] = data => { cleanup(); resolve(data); };
+    s.onerror = () => { cleanup(); reject(new Error('JSONP 请求失败')); };
+    s.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + encodeURIComponent(cb);
+    document.head.appendChild(s);
+  });
+}
+
+async function fetchJson(url){
+  const r = await fetch(url);
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+/* 单卡接口返回结构：{ id, cid, data:{...}, text:{ name, types, desc, pdesc?, ... } } */
+function apiCardText(apiCard){
+  return apiCard?.text || {};
+}
+
+async function fetchBaigeCard(bare){
+  /* 1) 单卡接口（fetch → JSONP） */
+  const cardUrl = BAIGE_CARD_API + bare + '?show=all';
+  for(const loader of [fetchJson, jsonpFetch]){
+    try{
+      const c = await loader(cardUrl);
+      if(c && c.id != null && barePass(c.id) === bare) return c;
+    }catch(e){ /* 转下一方式 */ }
+  }
+  /* 2) 密码搜索接口（文档确认支持按密码查询；fetch → JSONP） */
+  const searchUrl = BAIGE_API + encodeURIComponent(bare);
+  for(const loader of [fetchJson, jsonpFetch]){
+    try{
+      const j = await loader(searchUrl);
+      const hit = (j?.result || []).find(c => c && c.id != null && barePass(c.id) === bare);
+      if(hit) return hit;
+    }catch(e){ /* 转下一方式 */ }
+  }
+  throw new Error('百鸽API获取失败');
+}
+
+/* 发起单卡请求并写入缓存（预取与按需获取共用同一 Promise） */
+function requestBaigeCard(bare){
+  const p = fetchBaigeCard(bare)
+    .then(c => { detailCache.set(bare, c); return c; });
+  inflight.set(bare, p);
+  p.catch(() => {}).finally(() => { if(inflight.get(bare) === p) inflight.delete(bare); });
+  return p;
+}
+
+/* 每次检索 / 翻页时预取当前页卡片资料：并发限流，命中缓存者跳过；
+ * 新检索开始（token 变化）后旧队列自动中止，在途请求结果仍写入缓存 */
+async function prefetchDetails(list){
+  const token = ++prefetchToken;
+  const todo = [];
+  const seen = new Set();
+  for(const c of list){
+    const bare = barePass(c.id);
+    if(seen.has(bare) || detailCache.has(bare) || inflight.has(bare)) continue;
+    seen.add(bare);
+    todo.push(bare);
+  }
+  if(!todo.length) return;
+  let idx = 0;
+  async function worker(){
+    while(idx < todo.length){
+      if(token !== prefetchToken) return;
+      const bare = todo[idx++];
+      if(detailCache.has(bare) || inflight.has(bare)) continue;
+      await requestBaigeCard(bare).catch(() => {});
+    }
+  }
+  const n = Math.min(PREFETCH_CONCURRENCY, todo.length);
+  await Promise.all(Array.from({ length: n }, worker));
+}
+
+/* 效果栏灰字小标题：有原效果 → 新效果；通常怪兽 → 描述；其余 → 效果 */
+function effectLabel(raw){
+  const { type, sub } = parseType(raw);
+  return ORIG_EFFECTS[normPass(raw.id)] ? '新效果'
+    : (type === '怪兽' && sub === '通常' ? '描述' : '效果');
+}
+
+/* 详情区加载占位：卡名 + 加载提示（卡名先行显示，便于即时复制） */
+function detailLoadingHTML(raw, kws){
+  return `<p class="cname">${hi(raw.cn_name || '(未命名)', kws)}</p><p class="apiloading">正在从百鸽获取卡片资料…</p>`;
+}
+
+/* 详情区渲染：卡名 → 种类行 → 原效果（本地）→ 新效果/描述 → 调整
+ * 各行均为相邻块级元素、之间无空白文本节点，复制时为连续换行无空行；
+ * API字段缺失时以本地快照兜底 */
+function renderDetail(container, apiCard, raw, kws){
+  const t  = apiCardText(apiCard);
+  const types = t.types ?? raw.text?.types ?? '';
+  const desc  = t.desc  ?? raw.text?.desc  ?? '';
+  const pdesc = t.pdesc ?? raw.text?.pdesc ?? '';
+  const orig  = ORIG_EFFECTS[normPass(raw.id)] || '';
+  let html = `<p class="cname">${hi(raw.cn_name || '(未命名)', kws)}</p>`;
+  if(types) html += `<p class="types">${hi(types, kws)}</p>`;
+  if(orig)  html += `<p class="tx"><span class="k">原效果</span>${linkifyEffect(orig, kws) ?? hi(orig, kws)}</p>`;
+  if(desc)  html += `<p class="tx"><span class="k">${effectLabel(raw)}</span>${linkifyEffect(desc, kws) ?? hi(desc, kws)}</p>`;
+  if(pdesc) html += `<p class="pdesc"><span class="k">调整</span>${hi(pdesc, kws)}</p>`;
+  container.innerHTML = html;
+  container.dataset.done = '1';
+}
+
+/* API 不可用时的本地快照兜底（不标记完成，收起后再次展开会重试API） */
+function renderLocalFallback(raw, kws){
+  const types = raw.text?.types || '';
+  const desc  = raw.text?.desc  || '';
+  const pdesc = raw.text?.pdesc || '';
+  const orig  = ORIG_EFFECTS[normPass(raw.id)] || '';
+  let html = `<p class="cname">${hi(raw.cn_name || '(未命名)', kws)}</p>`;
+  html += '<p class="apifail">百鸽API暂时无法访问，以下为本地快照资料（收起后再次展开可重试）</p>';
+  if(types) html += `<p class="types">${hi(types, kws)}</p>`;
+  if(orig)  html += `<p class="tx"><span class="k">原效果</span>${linkifyEffect(orig, kws) ?? hi(orig, kws)}</p>`;
+  if(desc)  html += `<p class="tx"><span class="k">${effectLabel(raw)}</span>${linkifyEffect(desc, kws) ?? hi(desc, kws)}</p>`;
+  if(pdesc) html += `<p class="pdesc"><span class="k">调整</span>${hi(pdesc, kws)}</p>`;
+  return html;
+}
+
+/* 展开详情时按需获取：缓存命中秒显；请求中复用同一 Promise 防并发 */
+async function ensureDetail(raw, container, kws){
+  if(!container || container.dataset.done === '1') return;
+  const bare = barePass(raw.id);
+  const cached = detailCache.get(bare);
+  if(cached){ renderDetail(container, cached, raw, kws); return; }
+
+  let p = inflight.get(bare);
+  if(!p) p = requestBaigeCard(bare);
+  container.innerHTML = detailLoadingHTML(raw, kws);
+  try{
+    const c = await p;
+    if(!container.isConnected) return;      // 期间重新检索/翻页导致DOM已替换
+    renderDetail(container, c, raw, kws);
+  }catch(e){
+    if(!container.isConnected) return;
+    container.innerHTML = renderLocalFallback(raw, kws);
+  }
 }
 
 /* =====================================================================
@@ -905,10 +1080,10 @@ function hi(text, kws){
   return html;
 }
 
-/* 效果文本中「」引用的卡名 → 可点击链接（仅通常怪兽以外的怪兽；返回 null 表示不处理） */
-function linkifyEffect(raw, text, kws){
-  const { type, sub } = parseType(raw);
-  if(!(type === '怪兽' && sub !== '通常')) return null;
+/* 效果文本中「」引用的卡名 → 可点击链接
+ * 适用所有卡片种类（怪兽/魔法/陷阱等）：魔法卡（如「毁灭之爆裂疾风弹」
+ * 引用「青眼白龙」）同样生效。返回 null 表示文本中无引用 */
+function linkifyEffect(text, kws){
   text = String(text ?? '');
   if(!text.includes('「')) return null;
   const parts = text.split(/(「[^「」]*」)/g);
@@ -930,7 +1105,7 @@ function readQuery(){
   const type = val('type');
   const q = {
     keywords: $('#q').value.trim().split(/\s+/).filter(Boolean),
-    env: val('env'),                     // 未选择环境时为 null
+    env: val('env'),
     type,
     ban: val('ban') || '所有',
     sub: '所有', attribute: '所有', race: '所有',
@@ -947,25 +1122,18 @@ function readQuery(){
   return q;
 }
 
+/* 结果行：详情区各元素紧密相连（无空白文本节点），保证复制时行间连续无空行 */
 function rowHTML(raw, i, kws, env){
   const name = raw.cn_name || '(未命名)';
   const types = raw.text?.types || '';
-  const desc = raw.text?.desc || '';
-  const pdesc = raw.text?.pdesc || '';
-  const orig = ORIG_EFFECTS[normPass(raw.id)] || '';
   const banLv = BANLIST[env]?.get(normPass(raw.id));
   const tag = banLv != null ? BAN_TAG[banLv] : '';
-  // 通常怪兽的效果栏灰字小标题显示为「描述」
-  const { type, sub } = parseType(raw);
-  const effLabel = orig ? '新效果' : (type === '怪兽' && sub === '通常' ? '描述' : '效果');
-  const origHtml = orig ? (linkifyEffect(raw, orig, kws) ?? hi(orig, kws)) : '';
-  const descHtml = desc ? (linkifyEffect(raw, desc, kws) ?? hi(desc, kws)) : '';
   const img = raw.id
     ? `<img src="${escHtml(baigeImgUrl(raw.id))}" alt="${escHtml(name)}" loading="lazy" width="82" height="120" onerror="__imgFail(this)">`
     : `<div class="ph"><span>CARD IMAGE</span><i>百鸽 API</i></div>`;
   const delay = Math.min(i % PAGE_SIZE, 14) * 28;
   return `
-  <article class="row" style="animation-delay:${delay}ms">
+  <article class="row" data-bare="${escHtml(barePass(raw.id))}" style="animation-delay:${delay}ms">
     <button class="row-head" type="button" aria-expanded="false">
       <span class="idx">${String(i+1).padStart(2,'0')}</span>
       <span class="nm">${hi(name, kws)}${tag ? `<span class="btag">${tag}</span>` : ''}</span>
@@ -973,18 +1141,8 @@ function rowHTML(raw, i, kws, env){
       <span class="plus">+</span>
     </button>
     <div class="row-body"><div class="detail"><div class="detail-inner">
-      <figure>
-        ${img}
-        <figcaption>${escHtml(normPass(raw.id))}</figcaption>
-        ${tag ? `<div class="btag under">${tag}</div>` : ''}
-      </figure>
-      <div class="info">
-        ${types ? `<p class="types">${hi(types, kws)}</p>` : ''}
-        ${orig  ? `<p class="tx"><span class="k">原效果</span>${origHtml}</p>` : ''}
-        ${desc  ? `<p class="tx"><span class="k">${effLabel}</span>${descHtml}</p>` : ''}
-        ${pdesc ? `<p class="pdesc"><span class="k">调整</span>${hi(pdesc, kws)}</p>` : ''}
-        <a class="jumpbtn" href="${escHtml(baigeCardUrl(raw.id))}" target="_blank" rel="noopener" title="在百鸽查看该卡片详情">到百鸽查阅详情</a>
-      </div>
+      <figure>${img}<figcaption>${escHtml(normPass(raw.id))}</figcaption>${tag ? `<div class="btag under">${tag}</div>` : ''}</figure>
+      <div class="info"><div class="apidetail">${detailLoadingHTML(raw, kws)}</div><a class="jumpbtn" href="${escHtml(baigeCardUrl(raw.id))}" target="_blank" rel="noopener" title="在百鸽查看该卡片详情">到百鸽查阅详情</a></div>
     </div></div></div>
   </article>`;
 }
@@ -1011,6 +1169,7 @@ function renderPage(){
     ? slice.map((c, i) => rowHTML(c, start + i, view.kws, view.env)).join('')
     : `<div class="empty">未返回范围内匹配的卡片 —— 试着减少关键字，或放宽禁限 / 种类 / 属性 / 种族 / 数值筛选</div>`;
   listEl.innerHTML = top + rows + bottom;
+  if(slice.length) prefetchDetails(slice);   // 检索 / 翻页时预取当页资料
 }
 
 function setResults(list, kws, env){
@@ -1018,13 +1177,12 @@ function setResults(list, kws, env){
   renderPage();
 }
 
-/* —— 仅由「检索」按钮或卡名跳转触发；检索完全本地，即时完成 —— */
+/* —— 仅由「检索」按钮或卡名跳转触发；检索与排序完全本地，即时完成 —— */
 function run(){
-  if(DB_PROBLEMS.length) return;   // 数据库文件异常时已在初始化时提示并禁用
+  if(DB_PROBLEMS.length) return;
 
   const q = readQuery();
 
-  // 未选择环境：不进行任何检索
   if(!q.env){
     $('#count').textContent = '— 待检索';
     listEl.innerHTML = `<div class="empty">请先选择环境</div>`;
@@ -1032,7 +1190,6 @@ function run(){
     return;
   }
 
-  // 数值筛选校验（仅怪兽模式）：出错则不检索，直接提示
   const numErr = numError(q);
   if(numErr){
     $('#count').textContent = '— 待检索';
@@ -1045,7 +1202,6 @@ function run(){
   const ranked = rankExactFirst(list, q.keywords);
   list = ranked.list;
 
-  // 无关键字检索：60 条以内（3 页）直接显示；超过则提示输入关键字
   if(!q.keywords.length && list.length > EMPTY_KEYWORD_LIMIT){
     $('#count').textContent = '— 待检索';
     listEl.innerHTML = `<div class="empty">当前筛选下的结果过多，请输入关键字缩小检索范围</div>`;
@@ -1054,7 +1210,7 @@ function run(){
   }
 
   setResults(list, q.keywords, q.env);
-  let src = `SOURCE: 本地卡库（database/cards.js） · 环境:${q.env} · 命中 ${list.length}`;
+  let src = `SOURCE: 本地检索 + 百鸽API详情(当页预取) · 环境:${q.env} · 命中 ${list.length}`;
   if(ranked.exact > 0) src += ` · 名称完全匹配 ${ranked.exact}`;
   $('#status').textContent = src;
 }
@@ -1087,7 +1243,7 @@ function applyDefaultFilters(){
 /* —— 事件绑定 —— */
 $('#go').addEventListener('click', run);
 $('#q').addEventListener('keydown', e => {
-  if(e.key === 'Enter' && !e.isComposing) run();   // 回车等同点击检索按钮
+  if(e.key === 'Enter' && !e.isComposing) run();
 });
 $('#filters').addEventListener('change', e => {
   if(e.target?.name === 'type') updateSubs();
@@ -1120,19 +1276,23 @@ listEl.addEventListener('click', e => {
     document.querySelector('.results').scrollIntoView({ behavior:'smooth', block:'start' });
     return;
   }
-  // 展开 / 收起卡片详情（跳转按钮由 <a> 默认行为处理，不在此拦截）
+  // 展开 / 收起卡片详情（资料已在检索/翻页时预取，通常即时显示）
   const h = e.target.closest('.row-head');
   if(h){
     const row = h.closest('.row');
     const open = row.classList.toggle('open');
     h.setAttribute('aria-expanded', open);
+    if(open){
+      const raw = CARD_BY_BARE.get(row.dataset.bare);
+      if(raw) ensureDetail(raw, row.querySelector('.apidetail'), view.kws);
+    }
   }
 });
 
 /* —— 重置：回到打开网页时的默认设置，并清空检索结果 —— */
 $('#reset').addEventListener('click', () => {
   $('#q').value = '';
-  document.querySelectorAll('input[name="env"]').forEach(r => { r.checked = false; });   // 环境回到未选择
+  document.querySelectorAll('input[name="env"]').forEach(r => { r.checked = false; });
   applyDefaultFilters();
   view = { list: [], kws: [], env: null, page: 1 };
   $('#count').textContent = '— 待检索';
